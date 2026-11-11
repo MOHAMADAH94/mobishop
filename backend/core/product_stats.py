@@ -1,28 +1,18 @@
 import logging
 from collections import defaultdict
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from core.date_ranges import local_day_bounds
-from sales.models import Sale, SaleItem
+from core.sale_economics import sale_allocated_lines
+from sales.models import Sale
 
 logger = logging.getLogger(__name__)
 
 ACTIVE_SALE_STATUSES = [Sale.Status.COMPLETED, Sale.Status.PARTIALLY_RETURNED]
 SORT_FIELDS = {'quantity', 'revenue', 'profit'}
-
-
-def _to_decimal(value):
-    if value is None:
-        return Decimal('0')
-    if isinstance(value, Decimal):
-        return value
-    try:
-        return Decimal(str(value))
-    except (InvalidOperation, ValueError, TypeError):
-        return Decimal('0')
 
 
 def _parse_limit(limit):
@@ -50,55 +40,33 @@ def compute_product_stats(store, date_from, date_to, start, end, sort='quantity'
         sort = 'quantity'
     limit = _parse_limit(limit)
 
-    rows_data = SaleItem.objects.filter(
-        sale__store=store,
-        sale__status__in=ACTIVE_SALE_STATUSES,
-        sale__created_at__gte=start,
-        sale__created_at__lt=end,
-    ).values_list(
-        'product_id',
-        'product_name',
-        'quantity',
-        'quantity_returned',
-        'unit_price',
-        'cost_price',
-        'discount',
-        'sale__exchange_rate_to_base',
-    )
+    sales = Sale.objects.filter(
+        store=store,
+        status__in=ACTIVE_SALE_STATUSES,
+        created_at__gte=start,
+        created_at__lt=end,
+    ).prefetch_related('items')
 
     buckets = defaultdict(lambda: {
         'name': '',
         'product_id': None,
-        'quantity_sold': 0,
+        'quantity_sold': Decimal('0'),
         'revenue': Decimal('0'),
         'profit': Decimal('0'),
     })
 
-    for row in rows_data:
-        (
-            product_id, product_name, quantity, quantity_returned,
-            unit_price, cost_price, discount, exchange_rate,
-        ) = row
-        sold = int(quantity or 0) - int(quantity_returned or 0)
-        if sold <= 0:
-            continue
-
-        qty = int(quantity or 0)
-        rate = _to_decimal(exchange_rate) or Decimal('1')
-        unit_discount = _to_decimal(discount) / qty if qty else Decimal('0')
-        unit_revenue = _to_decimal(unit_price) - unit_discount
-        unit_revenue_base = unit_revenue * rate
-        cost = _to_decimal(cost_price)
-        revenue = unit_revenue_base * sold
-        profit = (unit_revenue_base - cost) * sold
-
-        key = product_id if product_id is not None else (product_name or '—')
-        row = buckets[key]
-        row['name'] = product_name or '—'
-        row['product_id'] = product_id
-        row['quantity_sold'] += sold
-        row['revenue'] += revenue
-        row['profit'] += profit
+    for sale in sales:
+        for line in sale_allocated_lines(sale):
+            sold = line['sold']
+            if sold <= 0:
+                continue
+            key = line['product_id'] if line['product_id'] is not None else (line['name'] or '—')
+            bucket = buckets[key]
+            bucket['name'] = line['name'] or '—'
+            bucket['product_id'] = line['product_id']
+            bucket['quantity_sold'] += sold
+            bucket['revenue'] += line['revenue']
+            bucket['profit'] += line['profit']
 
     rows = list(buckets.values())
     sort_key = {

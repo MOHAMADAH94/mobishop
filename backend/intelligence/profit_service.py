@@ -8,85 +8,14 @@ from django.utils import timezone
 
 from core.date_ranges import local_day_bounds
 from core.product_stats import ACTIVE_SALE_STATUSES, compute_product_stats, resolve_date_range
+from core.repair_economics import delivered_repair_totals
+from core.sale_economics import sale_allocated_lines, summarize_sales
 from expenses.models import Expense
-from products.models import Category, Product
+from products.models import Product
 from purchases.models import Purchase, PurchaseItem
-from repairs.models import RepairOrder
-from sales.models import Sale, SaleItem
+from sales.models import Sale
 from stores.currency_service import amount_in_base, get_base_currency
-from stores.models import StoreMembership
 
-
-def _to_decimal(value):
-    if value is None:
-        return Decimal('0')
-    if isinstance(value, Decimal):
-        return value
-    return Decimal(str(value))
-
-
-def _sales_revenue(queryset):
-    total = Decimal('0')
-    for sale in queryset.only('total', 'total_returned', 'exchange_rate_to_base'):
-        total += amount_in_base(sale.total - sale.total_returned, sale.exchange_rate_to_base)
-    return total
-
-
-def _sales_product_cost(queryset):
-    cost = Decimal('0')
-    for sale in queryset.prefetch_related('items'):
-        for item in sale.items.all():
-            sold = item.quantity - item.quantity_returned
-            if sold > 0:
-                cost += item.cost_price * sold
-    return cost
-
-
-def _sales_gross_profit(queryset):
-    profit = Decimal('0')
-    for sale in queryset.prefetch_related('items'):
-        rate = sale.exchange_rate_to_base
-        for item in sale.items.all():
-            sold = item.quantity - item.quantity_returned
-            if sold > 0:
-                unit_price_base = amount_in_base(item.unit_price, rate)
-                qty = int(item.quantity or 0)
-                unit_discount = _to_decimal(item.discount) / qty if qty else Decimal('0')
-                unit_revenue = unit_price_base - unit_discount
-                profit += (unit_revenue - item.cost_price) * sold
-    return profit
-
-
-def _delivered_repairs(store, start, end):
-    return RepairOrder.objects.filter(
-        store=store,
-        status=RepairOrder.Status.DELIVERED,
-        completed_at__gte=start,
-        completed_at__lt=end,
-    )
-
-
-def _repair_revenue(store, start, end):
-    """إيراد الصيانة = إجمالي التذاكر المسلّمة فقط (الملغاة لا تُحسب)."""
-    revenue = Decimal('0')
-    for order in _delivered_repairs(store, start, end).only('total_cost', 'exchange_rate_to_base'):
-        revenue += amount_in_base(order.total_cost, order.exchange_rate_to_base)
-    return revenue
-
-
-def _repair_parts_cost(store, start, end):
-    """تكلفة القطع المحسوبة على التذاكر المسلّمة (بسعر الصرف)."""
-    total = Decimal('0')
-    for order in _delivered_repairs(store, start, end).only('parts_cost', 'exchange_rate_to_base'):
-        total += amount_in_base(order.parts_cost, order.exchange_rate_to_base)
-    return total
-
-
-def _repair_labor_profit(store, start, end):
-    total = Decimal('0')
-    for order in _delivered_repairs(store, start, end).only('labor_cost', 'exchange_rate_to_base'):
-        total += amount_in_base(order.labor_cost, order.exchange_rate_to_base)
-    return total
 
 def _expenses_for_period(store, start_date, end_date):
     total = Decimal('0')
@@ -133,13 +62,9 @@ def compute_period_profit(store, period='month', ref_date=None):
         created_at__lt=end_dt,
     )
 
-    product_revenue = _sales_revenue(sales_qs)
-    product_cost = _sales_product_cost(sales_qs)
-    product_gross = _sales_gross_profit(sales_qs)
+    product_revenue, product_cost, product_gross = summarize_sales(sales_qs)
 
-    repair_revenue = _repair_revenue(store, start_dt, end_dt)
-    repair_parts = _repair_parts_cost(store, start_dt, end_dt)
-    repair_labor = _repair_labor_profit(store, start_dt, end_dt)
+    repair_revenue, repair_parts, repair_labor = delivered_repair_totals(store, start_dt, end_dt)
     # الربح = الإيراد − تكلفة القطع (أجرة اليد صافي بعد خصم القطع)
     repair_gross = repair_revenue - repair_parts
 
@@ -213,40 +138,27 @@ def compute_profit_breakdown(store, period='month', ref_date=None):
         for p in Product.objects.filter(store=store).select_related('category')
     }
 
-    rows = SaleItem.objects.filter(
-        sale__store=store,
-        sale__status__in=ACTIVE_SALE_STATUSES,
-        sale__created_at__gte=start_dt,
-        sale__created_at__lt=end_dt,
-    ).values_list(
-        'product_id', 'quantity', 'quantity_returned', 'unit_price', 'cost_price',
-        'discount', 'sale__exchange_rate_to_base',
-    )
+    sales_qs = Sale.objects.filter(
+        store=store,
+        status__in=ACTIVE_SALE_STATUSES,
+        created_at__gte=start_dt,
+        created_at__lt=end_dt,
+    ).prefetch_related('items')
+    for sale in sales_qs:
+        for line in sale_allocated_lines(sale):
+            if line['sold'] <= 0:
+                continue
+            cat_name = product_categories.get(line['product_id'], '')
+            seg = _category_segment(cat_name)
+            segments[seg]['revenue'] += line['revenue']
+            segments[seg]['cost'] += line['cogs']
+            segments[seg]['profit'] += line['profit']
 
-    for product_id, qty, returned, unit_price, cost_price, discount, rate in rows:
-        sold = int(qty or 0) - int(returned or 0)
-        if sold <= 0:
-            continue
-        rate = _to_decimal(rate) or Decimal('1')
-        unit_discount = _to_decimal(discount) / int(qty or 1)
-        unit_revenue = (_to_decimal(unit_price) - unit_discount) * rate
-        cost = _to_decimal(cost_price)
-        revenue = unit_revenue * sold
-        profit = (unit_revenue - cost) * sold
-        cat_name = product_categories.get(product_id, '')
-        seg = _category_segment(cat_name)
-        segments[seg]['revenue'] += revenue
-        segments[seg]['cost'] += cost * sold
-        segments[seg]['profit'] += profit
-
-    repair_rev = _repair_revenue(store, start_dt, end_dt)
-    repair_parts = _repair_parts_cost(store, start_dt, end_dt)
-    repair_labor = _repair_labor_profit(store, start_dt, end_dt)
+    repair_rev, repair_parts, repair_labor = delivered_repair_totals(store, start_dt, end_dt)
     segments['repairs']['revenue'] = repair_rev
     segments['repairs']['cost'] = repair_parts
-    segments['repairs']['profit'] = repair_rev - repair_parts
-    segments['services']['revenue'] = repair_labor
-    segments['services']['profit'] = repair_labor
+    segments['repairs']['profit'] = repair_labor
+    # أجرة اليد هي ربح الصيانة نفسه؛ لا تُكرَّر تحت «الخدمات».
     labels = {
         'devices': 'الأجهزة',
         'accessories': 'الإكسسوارات',
@@ -309,31 +221,26 @@ def compute_category_profitability(store, date_from_str=None, date_to_str=None):
 
     buckets = defaultdict(lambda: {'revenue': Decimal('0'), 'cost': Decimal('0'), 'profit': Decimal('0'), 'name': '—'})
 
-    rows = SaleItem.objects.filter(
-        sale__store=store,
-        sale__status__in=ACTIVE_SALE_STATUSES,
-        sale__created_at__gte=start,
-        sale__created_at__lt=end,
-        product__isnull=False,
-    ).select_related('product__category').values_list(
-        'product__category_id', 'product__category__name',
-        'quantity', 'quantity_returned', 'unit_price', 'cost_price', 'discount',
-        'sale__exchange_rate_to_base',
-    )
-
-    for cat_id, cat_name, qty, returned, unit_price, cost_price, discount, rate in rows:
-        sold = int(qty or 0) - int(returned or 0)
-        if sold <= 0:
-            continue
-        rate = _to_decimal(rate) or Decimal('1')
-        unit_discount = _to_decimal(discount) / int(qty or 1)
-        unit_revenue = (_to_decimal(unit_price) - unit_discount) * rate
-        cost = _to_decimal(cost_price)
-        key = cat_id or 0
-        buckets[key]['name'] = cat_name or 'بدون تصنيف'
-        buckets[key]['revenue'] += unit_revenue * sold
-        buckets[key]['cost'] += cost * sold
-        buckets[key]['profit'] += (unit_revenue - cost) * sold
+    category_by_product = {
+        p.id: (p.category_id, p.category.name if p.category_id else '')
+        for p in Product.objects.filter(store=store).select_related('category')
+    }
+    sales_qs = Sale.objects.filter(
+        store=store,
+        status__in=ACTIVE_SALE_STATUSES,
+        created_at__gte=start,
+        created_at__lt=end,
+    ).prefetch_related('items')
+    for sale in sales_qs:
+        for line in sale_allocated_lines(sale):
+            if line['sold'] <= 0 or not line['product_id']:
+                continue
+            cat_id, cat_name = category_by_product.get(line['product_id'], (None, ''))
+            key = cat_id or 0
+            buckets[key]['name'] = cat_name or 'بدون تصنيف'
+            buckets[key]['revenue'] += line['revenue']
+            buckets[key]['cost'] += line['cogs']
+            buckets[key]['profit'] += line['profit']
 
     categories = []
     for cat_id, data in sorted(buckets.items(), key=lambda x: x[1]['profit'], reverse=True):
@@ -372,18 +279,11 @@ def compute_employee_profitability(store, date_from_str=None, date_to_str=None):
         key = user.id if user else 0
         buckets[key]['name'] = (user.get_full_name() or user.username) if user else 'غير محدد'
         buckets[key]['sales_count'] += 1
-        rate = sale.exchange_rate_to_base
-        for item in sale.items.all():
-            sold = item.quantity - item.quantity_returned
-            if sold <= 0:
+        for line in sale_allocated_lines(sale):
+            if line['sold'] <= 0:
                 continue
-            qty = int(item.quantity or 0)
-            unit_discount = _to_decimal(item.discount) / qty if qty else Decimal('0')
-            unit_revenue = amount_in_base(item.unit_price, rate) - unit_discount
-            revenue = unit_revenue * sold
-            profit = (unit_revenue - item.cost_price) * sold
-            buckets[key]['revenue'] += revenue
-            buckets[key]['profit'] += profit
+            buckets[key]['revenue'] += line['revenue']
+            buckets[key]['profit'] += line['profit']
 
     employees = []
     for user_id, data in sorted(buckets.items(), key=lambda x: x[1]['profit'], reverse=True):
@@ -437,28 +337,20 @@ def compute_supplier_profitability(store, date_from_str=None, date_to_str=None):
             product_purchase_cost[pid]['supplier_id'] = item.purchase.supplier_id
 
     supplier_sales_profit = defaultdict(lambda: Decimal('0'))
-    sale_rows = SaleItem.objects.filter(
-        sale__store=store,
-        sale__status__in=ACTIVE_SALE_STATUSES,
-        sale__created_at__gte=start,
-        sale__created_at__lt=end,
-        product__isnull=False,
-    ).values_list(
-        'product_id', 'quantity', 'quantity_returned', 'unit_price', 'cost_price',
-        'discount', 'sale__exchange_rate_to_base',
-    )
-    for product_id, qty, returned, unit_price, cost_price, discount, rate in sale_rows:
-        sold = int(qty or 0) - int(returned or 0)
-        if sold <= 0:
-            continue
-        info = product_purchase_cost.get(product_id)
-        if not info or not info['supplier_id']:
-            continue
-        rate = _to_decimal(rate) or Decimal('1')
-        unit_discount = _to_decimal(discount) / int(qty or 1)
-        unit_revenue = (_to_decimal(unit_price) - unit_discount) * rate
-        profit = (unit_revenue - _to_decimal(cost_price)) * sold
-        supplier_sales_profit[info['supplier_id']] += profit
+    sales_qs = Sale.objects.filter(
+        store=store,
+        status__in=ACTIVE_SALE_STATUSES,
+        created_at__gte=start,
+        created_at__lt=end,
+    ).prefetch_related('items')
+    for sale in sales_qs:
+        for line in sale_allocated_lines(sale):
+            if line['sold'] <= 0 or not line['product_id']:
+                continue
+            info = product_purchase_cost.get(line['product_id'])
+            if not info or not info['supplier_id']:
+                continue
+            supplier_sales_profit[info['supplier_id']] += line['profit']
 
     suppliers = []
     all_keys = set(purchase_by_supplier.keys()) | set(supplier_sales_profit.keys())

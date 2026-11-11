@@ -18,60 +18,13 @@ from core.date_ranges import (
 )
 from core.permissions import HasPermission, HasStoreAccess
 from core.product_stats import compute_product_stats, resolve_date_range
+from core.repair_economics import delivered_repair_totals, repair_deposits_for_period
+from core.sale_economics import sale_financials, summarize_sales
 from expenses.models import Expense
 from products.models import Product
 from repairs.models import RepairOrder
 from sales.models import Sale, SaleItem
 from stores.currency_service import amount_in_base, get_base_currency
-
-
-def _sales_profit(queryset):
-    profit = Decimal('0')
-    for sale in queryset.prefetch_related('items'):
-        rate = sale.exchange_rate_to_base
-        for item in sale.items.all():
-            sold = item.quantity - item.quantity_returned
-            if sold > 0:
-                unit_price_base = amount_in_base(item.unit_price, rate)
-                profit += (unit_price_base - item.cost_price) * sold
-    return profit
-
-
-def _sale_net_in_base(sale):
-    return amount_in_base(sale.total - sale.total_returned, sale.exchange_rate_to_base)
-
-
-def _repair_labor_profit(store, start, end):
-    return RepairOrder.objects.filter(
-        store=store,
-        status=RepairOrder.Status.DELIVERED,
-        completed_at__gte=start,
-        completed_at__lt=end,
-    ).aggregate(t=Sum('labor_cost'))['t'] or Decimal('0')
-
-
-def _repair_revenue_for_period(store, start, end):
-    """Cash-basis repair revenue in base currency."""
-    deposits = Decimal('0')
-    for order in RepairOrder.objects.filter(
-        store=store,
-        received_at__gte=start,
-        received_at__lt=end,
-    ).only('deposit_paid', 'exchange_rate_to_base'):
-        deposits += amount_in_base(order.deposit_paid, order.exchange_rate_to_base)
-
-    delivery_balance = Decimal('0')
-    for order in RepairOrder.objects.filter(
-        store=store,
-        status=RepairOrder.Status.DELIVERED,
-        completed_at__gte=start,
-        completed_at__lt=end,
-    ).only('total_cost', 'deposit_paid', 'exchange_rate_to_base'):
-        delivery_balance += amount_in_base(
-            order.total_cost - order.deposit_paid, order.exchange_rate_to_base,
-        )
-
-    return deposits + delivery_balance
 
 
 def _expenses_for_period(store, start_date, end_date):
@@ -127,19 +80,17 @@ class DashboardStatsView(APIView):
             created_at__lt=month_end,
         )
 
-        today_sales_net = Decimal('0')
-        for sale in sales_today_base.only('total', 'total_returned', 'exchange_rate_to_base'):
-            today_sales_net += _sale_net_in_base(sale)
-        month_sales_net = Decimal('0')
-        for sale in sales_month_base.only('total', 'total_returned', 'exchange_rate_to_base'):
-            month_sales_net += _sale_net_in_base(sale)
+        today_sales_net, _today_cogs, today_sales_profit = summarize_sales(sales_today_base)
+        month_sales_net, _month_cogs, month_sales_profit = summarize_sales(sales_month_base)
 
-        month_profit = _sales_profit(sales_month_base) + _repair_labor_profit(
-            store, month_start, month_end,
-        )
-        today_profit = _sales_profit(sales_today_base) + _repair_labor_profit(
+        _today_repair_rev, _today_parts, today_repair_profit = delivered_repair_totals(
             store, day_start, day_end,
         )
+        _month_repair_rev, _month_parts, month_repair_profit = delivered_repair_totals(
+            store, month_start, month_end,
+        )
+        month_profit = month_sales_profit + month_repair_profit
+        today_profit = today_sales_profit + today_repair_profit
 
         month_start_date = month_start.date()
         month_end_date = month_end.date() - timedelta(days=1)
@@ -152,15 +103,9 @@ class DashboardStatsView(APIView):
             status__in=[RepairOrder.Status.DELIVERED, RepairOrder.Status.CANCELLED],
         )
 
-        today_repairs = _repair_revenue_for_period(store, day_start, day_end)
-        month_repairs = _repair_revenue_for_period(store, month_start, month_end)
-        month_deposits = Decimal('0')
-        for order in RepairOrder.objects.filter(
-            store=store,
-            received_at__gte=month_start,
-            received_at__lt=month_end,
-        ).only('deposit_paid', 'exchange_rate_to_base'):
-            month_deposits += amount_in_base(order.deposit_paid, order.exchange_rate_to_base)
+        today_repairs = _today_repair_rev
+        month_repairs = _month_repair_rev
+        month_deposits = repair_deposits_for_period(store, month_start, month_end)
         open_repairs_value = Decimal('0')
         for order in repairs_open.only('total_cost', 'exchange_rate_to_base'):
             open_repairs_value += amount_in_base(order.total_cost, order.exchange_rate_to_base)
@@ -208,29 +153,23 @@ class DashboardStatsView(APIView):
             status__in=active_sale_statuses,
             created_at__gte=chart_start,
             created_at__lt=month_end,
-        ).only('created_at', 'total', 'total_returned', 'exchange_rate_to_base'):
+        ).prefetch_related('items'):
             day = timezone.localtime(sale.created_at).date()
-            sales_by_day[day]['sales_total'] += _sale_net_in_base(sale)
+            revenue, _cogs, _profit = sale_financials(sale)
+            sales_by_day[day]['sales_total'] += revenue
             sales_by_day[day]['count'] += 1
 
         repairs_by_day = defaultdict(lambda: Decimal('0'))
         for order in RepairOrder.objects.filter(
             store=store,
-            received_at__gte=chart_start,
-            received_at__lt=month_end,
-        ).only('received_at', 'deposit_paid', 'exchange_rate_to_base'):
-            day = timezone.localtime(order.received_at).date()
-            repairs_by_day[day] += amount_in_base(order.deposit_paid, order.exchange_rate_to_base)
-
-        for order in RepairOrder.objects.filter(
-            store=store,
             status=RepairOrder.Status.DELIVERED,
             completed_at__gte=chart_start,
             completed_at__lt=month_end,
-        ).only('completed_at', 'total_cost', 'deposit_paid', 'exchange_rate_to_base'):
+        ).only('completed_at', 'labor_cost', 'parts_cost', 'exchange_rate_to_base'):
             day = timezone.localtime(order.completed_at).date()
-            repairs_by_day[day] += amount_in_base(
-                order.total_cost - order.deposit_paid, order.exchange_rate_to_base,
+            rate = order.exchange_rate_to_base
+            repairs_by_day[day] += (
+                amount_in_base(order.labor_cost, rate) + amount_in_base(order.parts_cost, rate)
             )
 
         expenses_by_day = defaultdict(lambda: Decimal('0'))

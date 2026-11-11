@@ -8,6 +8,7 @@ import { Badge } from '../ui/Badge'
 import { useToastStore } from '../../stores/toastStore'
 import { formatMoney, formatNumber } from '../../lib/utils'
 import { formatMonthLabel, localDateStr, monthRange } from '../../lib/dashboardDates'
+import { formatQtyDisplay } from '../../lib/quantity'
 import type { ProductStatsResponse } from '../../types'
 
 type SortKey = 'quantity' | 'revenue' | 'profit'
@@ -187,7 +188,7 @@ export function ProductStatsPanel({
           </div>
           <div className="rounded-xl bg-[var(--bg-muted)] px-4 py-3">
             <p className="text-xs text-[var(--text-muted)]">إجمالي الكمية</p>
-            <p className="text-lg font-bold">{formatNumber(data.summary.total_quantity_sold)}</p>
+            <p className="text-lg font-bold">{formatQtyDisplay(data.summary.total_quantity_sold, { allowFractional: true, precision: 4 })}</p>
           </div>
           <div className="rounded-xl bg-[var(--bg-muted)] px-4 py-3">
             <p className="text-xs text-[var(--text-muted)]">إجمالي الإيراد</p>
@@ -235,7 +236,7 @@ export function ProductStatsPanel({
                   </td>
                   <td className="py-2 font-medium">{p.name}</td>
                   <td className="py-2">
-                    <Badge variant="primary">{formatNumber(p.quantity_sold)}</Badge>
+                    <Badge variant="primary">{formatQtyDisplay(p.quantity_sold, { allowFractional: true, precision: 4 })}</Badge>
                   </td>
                   <td className="py-2">{formatMoney(p.revenue, currency)}</td>
                   <td className="py-2 text-emerald-600">{formatMoney(p.profit, currency)}</td>

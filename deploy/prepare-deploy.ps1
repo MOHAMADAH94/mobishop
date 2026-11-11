@@ -52,11 +52,12 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
-Buy price (cost) up to 4 decimals + purchase unit_cost/totals 4dp
-POS: quick customer create for credit/deferred sales (pos permission OK)
-Sell price + POS payment totals up to 4dp; qty precision up to 4
-Migrations REQUIRED:
-  products.0011-0013, sales.0011-0014, purchases.0006-0007, customers.0004
+Dashboard / profit intelligence: revenue and profit match invoices
+- Sales revenue = net after line + invoice discounts and returns, before tax
+- Profit = that revenue minus cost (fractional qty + invoice exchange rate)
+- Repairs: revenue and profit only when delivered (labor is profit, parts are cost)
+- Deposits stay on the deposit card until delivery; cancelled tickets excluded
+No new migrations. Still run: python manage.py migrate --noinput
 
 === Modules ===
 Core: POS, products, inventory, customers, suppliers, purchases, repairs, expenses, multi-currency, roles, cashbox

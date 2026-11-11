@@ -341,7 +341,7 @@ export function DashboardPage() {
 
           value={formatMoney(stats.today_total, reportCurrency)}
 
-          subtitle={`مبيعات ${formatMoney(stats.today_sales, reportCurrency)} + صيانة ${formatMoney(stats.today_repairs, reportCurrency)}`}
+          subtitle={`مبيعات ${formatMoney(stats.today_sales, reportCurrency)} بعد الخصم وقبل الضريبة + صيانة مسلّمة ${formatMoney(stats.today_repairs, reportCurrency)}`}
 
           icon={TrendingUp}
 
@@ -373,7 +373,7 @@ export function DashboardPage() {
 
           value={formatMoney(stats.month_total, reportCurrency)}
 
-          subtitle={`مبيعات ${formatMoney(stats.month_sales, reportCurrency)} + صيانة ${formatMoney(stats.month_repairs, reportCurrency)}`}
+          subtitle={`مبيعات ${formatMoney(stats.month_sales, reportCurrency)} بعد الخصم وقبل الضريبة + صيانة مسلّمة ${formatMoney(stats.month_repairs, reportCurrency)}`}
 
           icon={Receipt}
 
