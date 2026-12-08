@@ -1,8 +1,11 @@
-from django.db import models
+import re
+
 from rest_framework import serializers
 
 from catalog.features import is_catalog_feature_enabled
 from catalog.models import StoreCatalogProfile
+
+HEX_COLOR_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
 
 
 class StoreCatalogProfileSerializer(serializers.ModelSerializer):
@@ -32,6 +35,8 @@ class StoreCatalogProfileSerializer(serializers.ModelSerializer):
             'longitude',
             'show_prices',
             'show_out_of_stock',
+            'primary_color',
+            'home_layout',
             'public_url',
             'updated_at',
         )
@@ -42,6 +47,8 @@ class StoreCatalogProfileSerializer(serializers.ModelSerializer):
             'latitude': {'required': False, 'allow_null': True},
             'longitude': {'required': False, 'allow_null': True},
             'address': {'required': False, 'allow_blank': True},
+            'primary_color': {'required': False, 'allow_blank': True},
+            'home_layout': {'required': False},
         }
 
     def _abs(self, request, field):
@@ -96,6 +103,14 @@ class StoreCatalogProfileSerializer(serializers.ModelSerializer):
         if qs.exists():
             raise serializers.ValidationError('هذا المعرّف مستخدم من متجر آخر.')
         return slug
+
+    def validate_primary_color(self, value):
+        color = (value or '').strip()
+        if not color:
+            return ''
+        if not HEX_COLOR_RE.match(color):
+            raise serializers.ValidationError('اللون يجب أن يكون بصيغة #RRGGBB.')
+        return color.upper()
 
     def validate_latitude(self, value):
         if value is None or value == '':

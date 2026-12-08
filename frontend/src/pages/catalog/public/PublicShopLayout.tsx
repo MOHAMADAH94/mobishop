@@ -20,8 +20,13 @@ export function PublicShopShell({
     ? `https://wa.me/${store.whatsapp.replace(/\D/g, '')}`
     : null
 
+  const brandStyle =
+    store.primary_color && /^#[0-9A-Fa-f]{6}$/.test(store.primary_color)
+      ? ({ ['--primary']: store.primary_color } as React.CSSProperties)
+      : undefined
+
   return (
-    <div className="min-h-screen bg-[var(--bg)]" dir="rtl">
+    <div className="min-h-screen bg-[var(--bg)]" dir="rtl" style={brandStyle}>
       {store.banner_url && (
         <div className="h-40 w-full overflow-hidden sm:h-52">
           <img src={store.banner_url} alt="" className="h-full w-full object-cover" />

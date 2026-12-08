@@ -5,11 +5,12 @@ import { api, getErrorMessage } from '../../api/client'
 import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Input } from '../../components/ui/Input'
+import { Select } from '../../components/ui/Select'
 import { LocationMapPicker } from '../../components/catalog/LocationMapPicker'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { useToastStore } from '../../stores/toastStore'
-import type { MarketplaceAnalytics, StoreCatalogProfile } from '../../types'
+import type { CatalogHomeLayout, MarketplaceAnalytics, StoreCatalogProfile } from '../../types'
 
 export function CatalogSettingsPage() {
   const store = useCurrentStore()
@@ -116,6 +117,8 @@ export function CatalogSettingsPage() {
     fd.append('longitude', profile.longitude === null || profile.longitude === '' ? '' : String(profile.longitude))
     fd.append('show_prices', String(profile.show_prices))
     fd.append('show_out_of_stock', String(profile.show_out_of_stock))
+    fd.append('primary_color', profile.primary_color || '')
+    fd.append('home_layout', profile.home_layout || 'categories')
     if (logoFile) fd.append('catalog_logo', logoFile)
     if (bannerFile) fd.append('banner', bannerFile)
 
@@ -253,6 +256,69 @@ export function CatalogSettingsPage() {
             />
             <span className="text-sm">عرض المنتجات غير المتوفرة</span>
           </label>
+
+          <div className="space-y-4 rounded-xl border border-[var(--border)] p-4">
+            <div>
+              <h2 className="font-semibold">الهوية البصرية</h2>
+              <p className="text-xs text-[var(--text-muted)]">
+                تخصّص لون المعرض العام وتخطيط الصفحة الرئيسية.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium">اللون الأساسي</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    value={profile.primary_color && /^#[0-9A-Fa-f]{6}$/.test(profile.primary_color) ? profile.primary_color : '#0F766E'}
+                    onChange={(e) => setProfile({ ...profile, primary_color: e.target.value.toUpperCase() })}
+                    className="h-10 w-14 cursor-pointer rounded-lg border border-[var(--border)] bg-transparent p-1"
+                    title="اختر لوناً"
+                  />
+                  <Input
+                    value={profile.primary_color || ''}
+                    onChange={(e) => setProfile({ ...profile, primary_color: e.target.value })}
+                    placeholder="#0F766E"
+                    dir="ltr"
+                    className="w-36"
+                  />
+                  {(profile.primary_color || '') && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setProfile({ ...profile, primary_color: '' })}
+                    >
+                      افتراضي
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-[var(--text-muted)]">اتركه فارغاً لاستخدام لون التطبيق الافتراضي.</p>
+              </div>
+              <div
+                className="rounded-xl px-4 py-3 text-sm font-medium text-white"
+                style={{
+                  background:
+                    profile.primary_color && /^#[0-9A-Fa-f]{6}$/.test(profile.primary_color)
+                      ? profile.primary_color
+                      : 'var(--primary)',
+                }}
+              >
+                معاينة اللون
+              </div>
+            </div>
+            <Select
+              label="تخطيط الصفحة الرئيسية"
+              value={profile.home_layout || 'categories'}
+              onChange={(value) =>
+                setProfile({ ...profile, home_layout: value as CatalogHomeLayout })
+              }
+              options={[
+                { value: 'categories', label: 'عرض التصنيفات' },
+                { value: 'latest_products', label: 'أحدث المنتجات' },
+              ]}
+            />
+          </div>
 
           <Button type="submit" loading={saving}>حفظ الإعدادات</Button>
         </form>

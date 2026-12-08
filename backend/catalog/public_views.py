@@ -11,6 +11,7 @@ from catalog.public_serializers import (
 )
 from catalog.services import (
     apply_catalog_search,
+    build_public_category,
     build_public_product,
     catalog_response,
     get_public_category,
@@ -33,7 +34,7 @@ class PublicCatalogMixin:
 
 
 class PublicCatalogHomeView(PublicCatalogMixin, APIView):
-    """الصفحة الرئيسية — عرض التصنيفات."""
+    """الصفحة الرئيسية — تصنيفات أو أحدث المنتجات حسب إعداد المتجر."""
     permission_classes = [AllowAny]
     authentication_classes = []
 
@@ -41,10 +42,17 @@ class PublicCatalogHomeView(PublicCatalogMixin, APIView):
         store = self.get_live_store(slug)
         track_view(MarketplaceView.EventType.STORE, store)
         data = catalog_response(store, request)
-        return Response({
+        payload = {
             'store': PublicCatalogStoreSerializer(data['store']).data,
             'categories': PublicCatalogCategorySerializer(data['categories'], many=True).data,
-        })
+        }
+        if data['store'].get('home_layout') == 'latest_products':
+            latest = public_products_qs(store).order_by('-created_at', '-id')[:24]
+            payload['products'] = PublicCatalogProductSerializer(
+                [build_public_product(p, store, request) for p in latest],
+                many=True,
+            ).data
+        return Response(payload)
 
 
 class PublicCatalogProductsView(PublicCatalogMixin, APIView):
@@ -83,15 +91,7 @@ class PublicCatalogCategoryView(PublicCatalogMixin, APIView):
         qs = public_products_qs(store).filter(category=category)
         qs = apply_catalog_search(qs, request.query_params.get('q', ''))
         products = [build_public_product(p, store, request) for p in qs]
-        category_data = {
-            'id': category.id,
-            'name': category.name,
-            'slug': category.slug,
-            'description': category.description or '',
-            'image_url': None,
-            'featured': category.featured,
-            'products_count': len(products),
-        }
+        category_data = build_public_category(category, request, products_count=len(products))
         data = catalog_response(store, request, category=category_data, products=products)
         return Response({
             'store': PublicCatalogStoreSerializer(data['store']).data,

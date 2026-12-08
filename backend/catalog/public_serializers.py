@@ -15,6 +15,8 @@ class PublicCatalogStoreSerializer(serializers.Serializer):
     longitude = serializers.FloatField(allow_null=True)
     currency = serializers.CharField()
     show_prices = serializers.BooleanField()
+    primary_color = serializers.CharField(required=False, allow_blank=True)
+    home_layout = serializers.CharField(required=False, allow_blank=True)
 
 
 class PublicCatalogCategorySerializer(serializers.Serializer):

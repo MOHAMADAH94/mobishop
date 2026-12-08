@@ -35,6 +35,23 @@ class StoreCatalogProfile(models.Model):
     )
     show_prices = models.BooleanField(default=True)
     show_out_of_stock = models.BooleanField(default=False)
+
+    class HomeLayout(models.TextChoices):
+        CATEGORIES = 'categories', 'تصنيفات'
+        LATEST_PRODUCTS = 'latest_products', 'أحدث المنتجات'
+
+    primary_color = models.CharField(
+        max_length=7,
+        blank=True,
+        default='',
+        help_text='لون أساسي للمعرض العام بصيغة #RRGGBB — فارغ = ثيم التطبيق',
+    )
+    home_layout = models.CharField(
+        max_length=20,
+        choices=HomeLayout.choices,
+        default=HomeLayout.CATEGORIES,
+        help_text='تخطيط الصفحة الرئيسية للمعرض العام',
+    )
     featured = models.BooleanField(
         default=False,
         help_text='متجر مميز — يظهر أولاً في السوق العام (Super Admin)',

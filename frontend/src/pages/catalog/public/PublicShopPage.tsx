@@ -2,14 +2,16 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import axios from 'axios'
 import { publicApi } from '../../../lib/publicApi'
-import type { PublicCatalogCategory, PublicCatalogStore } from '../../../types'
+import type { PublicCatalogCategory, PublicCatalogProduct, PublicCatalogStore } from '../../../types'
 import { PublicShopShell } from './PublicShopLayout'
 import { PublicCategoryCard } from './PublicCategoryCard'
+import { PublicProductCard } from './PublicProductCard'
 import { PublicCatalogNotFound } from './PublicCatalogNotFound'
 
 interface HomeResponse {
   store: PublicCatalogStore
   categories: PublicCatalogCategory[]
+  products?: PublicCatalogProduct[]
 }
 
 export function PublicShopPage() {
@@ -40,12 +42,35 @@ export function PublicShopPage() {
   }
 
   const { store, categories } = data
+  const latestProducts = data.products || []
+  const showLatest = store.home_layout === 'latest_products'
   const featured = categories.filter((c) => c.featured)
   const regular = categories.filter((c) => !c.featured)
 
   return (
     <PublicShopShell store={store} categories={categories} navActive="home" showMap>
-      {categories.length === 0 ? (
+      {showLatest ? (
+        latestProducts.length === 0 ? (
+          <p className="py-16 text-center text-[var(--text-muted)]">
+            لا توجد منتجات منشورة في المعرض حالياً.
+          </p>
+        ) : (
+          <section>
+            <h2 className="mb-4 text-lg font-bold">أحدث المنتجات</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {latestProducts.map((p) => (
+                <PublicProductCard
+                  key={p.id}
+                  product={p}
+                  storeSlug={store.slug}
+                  currency={store.currency}
+                  showPrices={store.show_prices}
+                />
+              ))}
+            </div>
+          </section>
+        )
+      ) : categories.length === 0 ? (
         <p className="py-16 text-center text-[var(--text-muted)]">
           لا توجد تصنيفات في المعرض حالياً.
           <span className="mt-2 block text-xs">

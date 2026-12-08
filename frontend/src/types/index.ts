@@ -539,6 +539,8 @@ export interface Paginated<T> {
   results: T[]
 }
 
+export type CatalogHomeLayout = 'categories' | 'latest_products'
+
 export interface StoreCatalogProfile {
   catalog_enabled: boolean
   is_public: boolean
@@ -555,6 +557,8 @@ export interface StoreCatalogProfile {
   longitude: string | number | null
   show_prices: boolean
   show_out_of_stock: boolean
+  primary_color?: string
+  home_layout?: CatalogHomeLayout
   public_url: string | null
   updated_at: string
 }
@@ -573,6 +577,8 @@ export interface PublicCatalogStore {
   longitude: number | null
   currency: string
   show_prices: boolean
+  primary_color?: string
+  home_layout?: CatalogHomeLayout
 }
 
 export interface PublicCatalogProduct {

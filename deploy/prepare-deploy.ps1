@@ -52,16 +52,14 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
-New: Blacklist service (shared stolen/suspicious phone registry by model + first IMEI)
-- Sidebar section "القائمة السوداء", page /blacklist, API /api/blacklist/
-- Enabled per store by Super Admin: Store.blacklist_enabled (default off)
-- Reports are independent: they survive deletion of any store/user (name snapshots kept)
-New: Compatibility section "التوافقات" (parts compatibility, marked "coming soon")
-- Enabled per store by Super Admin: Store.compat_enabled (default off)
-New (Super Admin): deleting a Subscription now purges the store, all its data and the owner
-- Admin > Subscriptions > delete (or bulk action), confirm by typing DELETE
-- Admin dashboard: two new stat cards (Compatibilities, Reports)
-NEW MIGRATIONS (required): stores 0015, 0016; blacklist 0001, 0002, 0003
+UX: collapsible dashboard sections + collapsible sidebar (state in localStorage)
+Catalog branding: StoreCatalogProfile.primary_color (#RRGGBB) + home_layout
+  (categories | latest_products); public shop applies --primary; category images shown
+Blacklist: shared IMEI reports (Store.blacklist_enabled); survive store/user delete
+Compatibility section "التوافقات" (coming soon; Store.compat_enabled)
+Admin: subscription delete purges store+owner; dashboard cards for reports/compat
+NEW MIGRATIONS (required):
+  stores 0015, 0016; blacklist 0001–0003; catalog 0005_catalog_branding
 Run: python manage.py migrate --noinput
 
 === Modules ===

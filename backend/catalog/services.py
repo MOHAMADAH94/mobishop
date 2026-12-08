@@ -28,6 +28,12 @@ def get_public_store(store, request):
         'longitude': float(profile.longitude) if profile and profile.longitude is not None else None,
         'currency': store.currency,
         'show_prices': profile.show_prices if profile else True,
+        'primary_color': (profile.primary_color or '') if profile else '',
+        'home_layout': (
+            profile.home_layout
+            if profile and profile.home_layout
+            else 'categories'
+        ),
     }
 
 
@@ -97,7 +103,7 @@ def build_public_category(category, request, products_count=None):
         'name': category.name,
         'slug': category.slug,
         'description': category.description or '',
-        'image_url': None,
+        'image_url': _media_url(request, category.image) if getattr(category, 'image', None) else None,
         'featured': category.featured,
         'products_count': products_count if products_count is not None else getattr(category, 'catalog_products_count', 0),
     }
