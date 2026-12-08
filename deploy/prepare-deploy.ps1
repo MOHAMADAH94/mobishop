@@ -52,12 +52,17 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
-Dashboard / profit intelligence: revenue and profit match invoices
-- Sales revenue = net after line + invoice discounts and returns, before tax
-- Profit = that revenue minus cost (fractional qty + invoice exchange rate)
-- Repairs: revenue and profit only when delivered (labor is profit, parts are cost)
-- Deposits stay on the deposit card until delivery; cancelled tickets excluded
-No new migrations. Still run: python manage.py migrate --noinput
+New: Blacklist service (shared stolen/suspicious phone registry by model + first IMEI)
+- Sidebar section "القائمة السوداء", page /blacklist, API /api/blacklist/
+- Enabled per store by Super Admin: Store.blacklist_enabled (default off)
+- Reports are independent: they survive deletion of any store/user (name snapshots kept)
+New: Compatibility section "التوافقات" (parts compatibility, marked "coming soon")
+- Enabled per store by Super Admin: Store.compat_enabled (default off)
+New (Super Admin): deleting a Subscription now purges the store, all its data and the owner
+- Admin > Subscriptions > delete (or bulk action), confirm by typing DELETE
+- Admin dashboard: two new stat cards (Compatibilities, Reports)
+NEW MIGRATIONS (required): stores 0015, 0016; blacklist 0001, 0002, 0003
+Run: python manage.py migrate --noinput
 
 === Modules ===
 Core: POS, products, inventory, customers, suppliers, purchases, repairs, expenses, multi-currency, roles, cashbox
@@ -80,6 +85,7 @@ Restart Python App in cPanel
 Open /admin/ for reports dashboard
 Enable Store.catalog_enabled per store; set StoreCatalogProfile.featured for marketplace
 Enable Store.store_app_enabled for Android app feature
+Enable Store.blacklist_enabled / Store.compat_enabled per store for the new services
 
 See deploy/FEATURES-AND-UPDATES.md for full changelog.
 "@

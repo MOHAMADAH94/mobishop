@@ -42,6 +42,14 @@ class Store(models.Model):
         default=True,
         help_text='تفعيل مساعد موبي شوب الذكي (ai_smart_assistant) — يتحكم بها مدير النظام',
     )
+    blacklist_enabled = models.BooleanField(
+        default=False,
+        help_text='تفعيل خدمة القائمة السوداء (أجهزة مشبوهة/مسروقة) — يتحكم بها مدير النظام فقط',
+    )
+    compat_enabled = models.BooleanField(
+        default=False,
+        help_text='تفعيل قسم التوافقات — يتحكم بها مدير النظام فقط',
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'catalog',
     'marketplace',
     'store_app.apps.StoreAppConfig',
+    'blacklist.apps.BlacklistConfig',
 ]
 
 MIDDLEWARE = [

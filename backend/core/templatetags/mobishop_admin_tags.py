@@ -34,6 +34,9 @@ def mobishop_dashboard_stats():
         'stores_active': 0,
         'stores_catalog': 0,
         'stores_app': 0,
+        'stores_blacklist': 0,
+        'stores_compat': 0,
+        'blacklist_reports': 0,
         'products': 0,
         'products_low': 0,
         'products_catalog': 0,
@@ -68,6 +71,8 @@ def mobishop_dashboard_stats():
         stats['stores_active'] = Store.objects.filter(is_active=True).count()
         stats['stores_catalog'] = Store.objects.filter(catalog_enabled=True).count()
         stats['stores_app'] = Store.objects.filter(store_app_enabled=True).count()
+        stats['stores_blacklist'] = Store.objects.filter(blacklist_enabled=True).count()
+        stats['stores_compat'] = Store.objects.filter(compat_enabled=True).count()
         stats['subscriptions_trial'] = Subscription.objects.filter(
             status=Subscription.Status.TRIAL,
         ).count()
@@ -77,6 +82,13 @@ def mobishop_dashboard_stats():
         stats['subscriptions_expired'] = Subscription.objects.filter(
             status=Subscription.Status.EXPIRED,
         ).count()
+    except Exception:
+        pass
+
+    try:
+        from blacklist.models import BlacklistedDevice
+
+        stats['blacklist_reports'] = BlacklistedDevice.objects.count()
     except Exception:
         pass
 

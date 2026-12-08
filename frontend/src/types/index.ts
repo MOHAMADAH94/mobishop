@@ -33,8 +33,29 @@ export interface Store {
   catalog_enabled?: boolean
   store_app_enabled?: boolean
   ai_assistant_enabled?: boolean
+  blacklist_enabled?: boolean
+  compat_enabled?: boolean
   settings?: StoreSettings
   address?: string
+}
+
+export interface BlacklistedDevice {
+  id: number
+  imei: string
+  phone_model: string
+  store: number
+  store_name: string
+  reported_by: number
+  reported_by_username: string
+  is_mine: boolean
+  created_at: string
+}
+
+export interface BlacklistSearchResult {
+  found: boolean
+  imei: string
+  message: string
+  device?: BlacklistedDevice
 }
 
 export interface StoreSettings {

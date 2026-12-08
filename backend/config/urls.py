@@ -30,6 +30,7 @@ urlpatterns = [
     path('api/', include('catalog.urls')),
     path('api/', include('marketplace.urls')),
     path('api/store-app/', include('store_app.urls')),
+    path('api/blacklist/', include('blacklist.urls')),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

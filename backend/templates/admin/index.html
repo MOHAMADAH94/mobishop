@@ -74,6 +74,18 @@
     <span class="mobishop-stat-meta">{{ stats.apk_builds }} بناء · {{ stats.stores_app }} متجر مفعّل</span>
     <a href="/admin/store_app/storeappbuild/">بنايات APK</a>
   </article>
+  <article class="mobishop-stat-card">
+    <span class="mobishop-stat-label">التوافقات</span>
+    <strong class="mobishop-stat-value">{{ stats.stores_compat }}</strong>
+    <span class="mobishop-stat-meta">متجر مفعّل · توافق القطع قريباً</span>
+    <a href="/admin/stores/store/?compat_enabled__exact=1">المتاجر المفعّلة</a>
+  </article>
+  <article class="mobishop-stat-card">
+    <span class="mobishop-stat-label">البلاغات</span>
+    <strong class="mobishop-stat-value">{{ stats.blacklist_reports }}</strong>
+    <span class="mobishop-stat-meta">{{ stats.stores_blacklist }} متجر مفعّل للقائمة السوداء</span>
+    <a href="/admin/blacklist/blacklisteddevice/">عرض البلاغات</a>
+  </article>
 </section>
 
 <section class="mobishop-quick" aria-label="اختصارات">

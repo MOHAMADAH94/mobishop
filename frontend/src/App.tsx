@@ -32,6 +32,8 @@ import { ProfitIntelligencePage } from './pages/intelligence/ProfitIntelligenceP
 import { AssistantPage } from './pages/assistant/AssistantPage'
 import { CatalogSettingsPage } from './pages/catalog/CatalogSettingsPage'
 import { StoreAppPage } from './pages/storeApp/StoreAppPage'
+import { BlacklistPage } from './pages/blacklist/BlacklistPage'
+import { PartsCompatibilityPage } from './pages/compat/PartsCompatibilityPage'
 import { PublicShopPage } from './pages/catalog/public/PublicShopPage'
 import { PublicAllProductsPage } from './pages/catalog/public/PublicAllProductsPage'
 import { PublicCategoryPage } from './pages/catalog/public/PublicCategoryPage'
@@ -134,6 +136,8 @@ export default function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/catalog/settings" element={<CatalogSettingsPage />} />
             <Route path="/store-app" element={<StoreAppPage />} />
+            <Route path="/blacklist" element={<BlacklistPage />} />
+            <Route path="/compat/parts" element={<PartsCompatibilityPage />} />
           </Route>
         </Route>
         <Route path="/marketplace" element={<MarketplaceHomePage />} />

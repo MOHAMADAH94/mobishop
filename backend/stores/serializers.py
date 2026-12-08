@@ -80,7 +80,9 @@ class StoreListSerializer(serializers.ModelSerializer):
         model = Store
         fields = (
             'id', 'name', 'business_type', 'currency', 'phone',
-            'catalog_enabled', 'store_app_enabled', 'ai_assistant_enabled', 'is_active', 'created_at', 'role', 'subscription',
+            'catalog_enabled', 'store_app_enabled', 'ai_assistant_enabled',
+            'blacklist_enabled', 'compat_enabled',
+            'is_active', 'created_at', 'role', 'subscription',
         )
 
     def get_role(self, obj):

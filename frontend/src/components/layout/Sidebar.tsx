@@ -17,6 +17,8 @@ import {
   Sparkles,
   Store,
   Smartphone,
+  ShieldAlert,
+  Puzzle,
   Banknote,
   type LucideIcon,
 } from 'lucide-react'
@@ -33,6 +35,7 @@ type NavItem = {
   icon: LucideIcon
   label: string
   ownerOnly?: boolean
+  badge?: string
 }
 
 type NavSection = {
@@ -85,6 +88,18 @@ const navSections: NavSection[] = [
     items: [
       { to: '/catalog/settings', icon: Store, label: 'معرض المتجر', ownerOnly: true },
       { to: '/store-app', icon: Smartphone, label: 'تطبيق متجرك', ownerOnly: true },
+    ],
+  },
+  {
+    title: 'القائمة السوداء',
+    items: [
+      { to: '/blacklist', icon: ShieldAlert, label: 'القائمة السوداء' },
+    ],
+  },
+  {
+    title: 'التوافقات',
+    items: [
+      { to: '/compat/parts', icon: Puzzle, label: 'توافق القطع', badge: 'قريباً' },
     ],
   },
   {
@@ -153,7 +168,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
               {section.title}
             </p>
             <div className="space-y-0.5">
-              {section.items.map(({ to, icon: Icon, label }) => (
+              {section.items.map(({ to, icon: Icon, label, badge }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -169,7 +184,12 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                   }
                 >
                   <Icon className="h-5 w-5 shrink-0" />
-                  {label}
+                  <span className="min-w-0 flex-1 truncate">{label}</span>
+                  {badge && (
+                    <span className="shrink-0 rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                      {badge}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>
