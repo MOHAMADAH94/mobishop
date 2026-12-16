@@ -2202,3 +2202,825 @@ Traceback (most recent call last):
     return super().execute(query, params)
            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
 django.db.utils.OperationalError: no such column: stores_store.compat_enabled
+ERROR 2026-12-15 18:09:30,560 log Internal Server Error: /api/labels/settings/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\generics.py", line 256, in get
+    return self.retrieve(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\mixins.py", line 54, in retrieve
+    instance = self.get_object()
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 88, in get_object
+    return ensure_store_label_defaults(store)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:09:46,167 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:09:55,845 log Internal Server Error: /api/labels/templates/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:09:55,862 log Internal Server Error: /api/labels/settings/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:10:04,061 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:10:18,398 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:10:19,306 log Internal Server Error: /api/labels/batch/pdf/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:10:20,333 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:10:55,448 log Internal Server Error: /api/labels/templates/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:10:55,467 log Internal Server Error: /api/labels/settings/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:11:18,057 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:11:21,368 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:11:27,534 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 18:11:33,105 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 514, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 40, in initial
+    ensure_store_label_defaults(store)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\defaults.py", line 54, in ensure_store_label_defaults
+    LabelTemplate.objects.get_or_create(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        store=store,
+        ^^^^^^^^^^^^
+    ...<8 lines>...
+        },
+        ^^
+    )
+    ^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 948, in get_or_create
+    return self.get(**kwargs), False
+           ~~~~~~~~^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\db\models\query.py", line 638, in get
+    raise self.model.MultipleObjectsReturned(
+    ...<5 lines>...
+    )
+labels.models.LabelTemplate.MultipleObjectsReturned: get() returned more than one LabelTemplate -- it returned 2!
+ERROR 2026-12-15 20:28:40,110 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined
+ERROR 2026-12-15 20:28:47,629 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined
+ERROR 2026-12-15 20:29:01,779 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined
+ERROR 2026-12-15 20:29:09,201 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined
+ERROR 2026-12-15 20:29:33,217 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined
+ERROR 2026-12-15 20:30:30,679 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined
+ERROR 2026-12-15 20:30:37,308 log Internal Server Error: /api/labels/batch/preview/
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\exception.py", line 55, in inner
+    response = get_response(request)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\core\handlers\base.py", line 197, in _get_response
+    response = wrapped_callback(request, *callback_args, **callback_kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 526, in dispatch
+    response = self.handle_exception(exc)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 474, in handle_exception
+    self.raise_uncaught_exception(exc)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 485, in raise_uncaught_exception
+    raise exc
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\venv\Lib\site-packages\rest_framework\views.py", line 523, in dispatch
+    response = handler(request, *args, **kwargs)
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 105, in post
+    template, width, height, fields = _resolve_layout(store, data)
+                                      ~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\git_projects\mobishop\backend\labels\views.py", line 215, in _resolve_layout
+    width, height = normalize_size(width, height)
+                    ^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'resolve_oriented_size' is not defined

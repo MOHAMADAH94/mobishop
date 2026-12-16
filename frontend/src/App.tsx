@@ -34,6 +34,7 @@ import { CatalogSettingsPage } from './pages/catalog/CatalogSettingsPage'
 import { StoreAppPage } from './pages/storeApp/StoreAppPage'
 import { BlacklistPage } from './pages/blacklist/BlacklistPage'
 import { PartsCompatibilityPage } from './pages/compat/PartsCompatibilityPage'
+import { LabelPrintCenterPage } from './pages/labels/LabelPrintCenterPage'
 import { PublicShopPage } from './pages/catalog/public/PublicShopPage'
 import { PublicAllProductsPage } from './pages/catalog/public/PublicAllProductsPage'
 import { PublicCategoryPage } from './pages/catalog/public/PublicCategoryPage'
@@ -121,6 +122,7 @@ export default function App() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/new" element={<ProductFormPage />} />
             <Route path="/products/barcode-print" element={<BarcodePrintPage />} />
+            <Route path="/labels" element={<LabelPrintCenterPage />} />
             <Route path="/products/:id/edit" element={<ProductFormPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/inventory" element={<InventoryPage />} />

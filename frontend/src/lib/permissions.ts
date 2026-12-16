@@ -33,6 +33,8 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   '/products': ['products', 'products_read'],
   '/categories': ['categories'],
   '/inventory': ['inventory'],
+  '/labels': ['products', 'products_read'],
+  '/products/barcode-print': ['products', 'products_read'],
   '/sales': ['sales', 'pos'],
   '/repairs': ['repairs'],
   '/expenses': ['expenses', 'expenses_read'],

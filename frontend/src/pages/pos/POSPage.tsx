@@ -637,7 +637,7 @@ export function POSPage() {
         client_request_id: clientRequestId,
       })
       toast(`تم إنشاء الفاتورة ${data.invoice_number}`, 'success')
-      await downloadPdfSafe(`/sales/${data.id}/pdf/`, `${data.invoice_number}.pdf`, (m) => toast(m, 'error'))
+      await downloadPdfSafe(`/sales/${data.id}/pdf/?paper=receipt`, `${data.invoice_number}.pdf`, (m) => toast(m, 'error'))
       if (store?.id) void refreshOfflineCaches(store.id)
       setCart([])
       setDiscount('0')

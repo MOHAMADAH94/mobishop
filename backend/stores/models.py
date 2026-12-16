@@ -31,7 +31,7 @@ class Store(models.Model):
     address = models.TextField(blank=True)
     logo = models.ImageField(upload_to='store_logos/', blank=True, null=True)
     catalog_enabled = models.BooleanField(
-        default=False,
+        default=True,
         help_text='تفعيل ميزة store catalog المتجر — يتحكم بها مدير النظام فقط',
     )
     store_app_enabled = models.BooleanField(
@@ -39,16 +39,20 @@ class Store(models.Model):
         help_text='تفعيل ميزة تطبيق متجرك (Android APK) — يتحكم بها مدير النظام فقط',
     )
     ai_assistant_enabled = models.BooleanField(
-        default=True,
+        default=False,
         help_text='تفعيل مساعد موبي شوب الذكي (ai_smart_assistant) — يتحكم بها مدير النظام',
     )
     blacklist_enabled = models.BooleanField(
-        default=False,
+        default=True,
         help_text='تفعيل خدمة القائمة السوداء (أجهزة مشبوهة/مسروقة) — يتحكم بها مدير النظام فقط',
     )
     compat_enabled = models.BooleanField(
-        default=False,
+        default=True,
         help_text='تفعيل قسم التوافقات — يتحكم بها مدير النظام فقط',
+    )
+    label_printing_enabled = models.BooleanField(
+        default=True,
+        help_text='تفعيل مركز طباعة الملصقات الحرارية — يتحكم بها مدير النظام فقط',
     )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

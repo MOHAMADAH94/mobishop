@@ -34,6 +34,27 @@ export function formatMoney(value: string | number, currency = DEFAULT_CURRENCY)
   }
 }
 
+/** Compact money for thermal labels — avoids "5.0000 USD" clipping to "5.0000 U". */
+export function formatLabelMoney(value: string | number, currency = DEFAULT_CURRENCY) {
+  const num = typeof value === 'string' ? parseFloat(value) : value
+  const code = resolveCurrency(currency || DEFAULT_CURRENCY)
+  const amount =
+    !Number.isFinite(num) || num === 0
+      ? '0'
+      : Number.isInteger(num)
+        ? String(num)
+        : String(Math.round(num * 100) / 100).replace(/\.?0+$/, '')
+  const symbols: Record<string, string> = {
+    USD: '$',
+    EUR: '€',
+    GBP: '£',
+    IQD: 'د.ع',
+    SYP: 'ل.س',
+  }
+  if (symbols[code]) return `${symbols[code]}${amount}`
+  return `${amount} ${code}`
+}
+
 export function formatDate(value: string) {
   return new Intl.DateTimeFormat(EN, {
     dateStyle: 'medium',

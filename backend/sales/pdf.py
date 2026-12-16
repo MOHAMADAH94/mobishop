@@ -96,9 +96,75 @@ def _reshape(text):
         return s
 
 
+def _latin_fallback_font(style):
+    name = getattr(style, 'fontName', '') or ''
+    if 'Bold' in name or name == _BOLD:
+        return 'Helvetica-Bold'
+    return 'Helvetica'
+
+
+def _style_color(style):
+    color = getattr(style, 'textColor', None)
+    hexval = getattr(color, 'hexval', None)
+    if not hexval:
+        return ''
+    raw = hexval() if callable(hexval) else str(hexval)
+    raw = raw.replace('0x', '').replace('0X', '')
+    return f'#{raw}' if len(raw) == 6 else ''
+
+
+def _glyph_in_font(font_name, ch):
+    """Arabic subset fonts omit $, € and Latin letters; those must use a fallback."""
+    if not ch or ch.isspace():
+        return True
+    try:
+        font = pdfmetrics.getFont(font_name)
+    except Exception:
+        return True
+    face = getattr(font, 'face', None)
+    widths = getattr(face, 'charWidths', None) if face else None
+    if not widths:
+        return True
+    return bool(widths.get(ord(ch)))
+
+
+def _markup_text(visual, style):
+    if not visual:
+        return ''
+    font_name = getattr(style, 'fontName', _FONT) or _FONT
+    latin = _latin_fallback_font(style)
+    color = _style_color(style)
+    color_attr = f' color="{color}"' if color else ''
+    parts = []
+    buf = []
+    missing = None
+
+    def flush():
+        if not buf or missing is None:
+            buf.clear()
+            return
+        text = _xml_escape(''.join(buf))
+        if missing:
+            parts.append(f'<font name="{latin}"{color_attr}>{text}</font>')
+        else:
+            parts.append(text)
+        buf.clear()
+
+    for ch in visual:
+        miss = not _glyph_in_font(font_name, ch)
+        if missing is None:
+            missing = miss
+        elif miss != missing:
+            flush()
+            missing = miss
+        buf.append(ch)
+    flush()
+    return ''.join(parts)
+
+
 def _p(text, style):
-    """Plain text → reshape + XML escape for ReportLab Paragraph."""
-    return Paragraph(_xml_escape(_reshape(text)), style)
+    """Plain text → reshape, then draw missing symbols with a Latin font."""
+    return Paragraph(_markup_text(_reshape(text), style), style)
 
 
 def _product_label_paragraph(product_name, style, *, imei='', sku=''):
@@ -538,8 +604,275 @@ def generate_invoice_pdf(sale):
     return buffer
 
 
-def pdf_http_response(sale):
-    buffer = generate_invoice_pdf(sale)
+_CURRENCY_NAMES = {
+    'USD': 'دولار أمريكي',
+    'EUR': 'يورو',
+    'GBP': 'جنيه إسترليني',
+    'TRY': 'ليرة تركية',
+    'SYP': 'ليرة سورية',
+    'IQD': 'دينار عراقي',
+    'LBP': 'ليرة لبنانية',
+    'JOD': 'دينار أردني',
+    'SAR': 'ريال سعودي',
+    'AED': 'درهم إماراتي',
+    'EGP': 'جنيه مصري',
+    'QAR': 'ريال قطري',
+    'KWD': 'دينار كويتي',
+}
+
+_CURRENCY_SYMBOLS = {
+    'USD': '$',
+    'EUR': '€',
+    'GBP': '£',
+    'TRY': '₺',
+    'SYP': 'ل.س',
+    'IQD': 'د.ع',
+    'LBP': 'ل.ل',
+    'JOD': 'د.أ',
+    'SAR': 'ر.س',
+    'AED': 'د.إ',
+    'EGP': 'ج.م',
+    'QAR': 'ر.ق',
+    'KWD': 'د.ك',
+}
+
+
+def _qty_text(value):
+    text = format(value, 'f') if not isinstance(value, str) else value
+    try:
+        from decimal import Decimal
+        text = format(Decimal(str(value)), 'f')
+    except Exception:
+        text = str(value)
+    if '.' in text:
+        text = text.rstrip('0').rstrip('.')
+    return text or '0'
+
+
+def _receipt_amount(amount, currency):
+    """Currency symbol glued to the number: $120.00"""
+    code = (currency or 'USD').upper()
+    raw = _money(amount, 'USD')
+    number = raw[1:].strip() if raw.startswith('$') else raw.strip()
+    symbol = _CURRENCY_SYMBOLS.get(code, code)
+    if any('\u0600' <= ch <= '\u06FF' for ch in symbol) or len(symbol) > 1:
+        return f'{symbol} {number}'
+    return f'{symbol}{number}'
+
+
+def generate_receipt_pdf(sale):
+    """Narrow thermal receipt (80mm) for POS invoice printers. A4 invoice is unchanged."""
+    _register_fonts()
+    buffer = io.BytesIO()
+    store = sale.store
+    currency = (sale.currency or store.currency or 'USD').upper()
+    page_w = 80 * mm
+    margin = 3.2 * mm
+    usable = page_w - 2 * margin
+
+    method_labels = {
+        'cash': 'نقدي',
+        'electronic': 'إلكتروني',
+        'partial': 'جزئي / آجل',
+        'card': 'بطاقة',
+        'bank_transfer': 'تحويل بنكي',
+        'e_wallet': 'محفظة إلكترونية',
+        'other': 'أخرى',
+    }
+    method = method_labels.get(sale.payment_method, sale.payment_method)
+    due = max(sale.total - sale.total_returned - sale.amount_paid, 0)
+    items = list(sale.items.all())
+    currency_name = _CURRENCY_NAMES.get(currency, currency)
+
+    center = ParagraphStyle(
+        'RcCenter', fontName=_BOLD, fontSize=12, leading=15,
+        alignment=TA_CENTER, textColor=COLOR_TEXT,
+    )
+    center_sm = ParagraphStyle(
+        'RcCenterSm', fontName=_FONT, fontSize=8, leading=11,
+        alignment=TA_CENTER, textColor=COLOR_TEXT,
+    )
+    center_muted = ParagraphStyle(
+        'RcCenterMuted', fontName=_FONT, fontSize=7.5, leading=10,
+        alignment=TA_CENTER, textColor=COLOR_MUTED,
+    )
+    left = ParagraphStyle(
+        'RcLeft', fontName=_BOLD, fontSize=8, leading=11,
+        alignment=TA_LEFT, textColor=COLOR_TEXT,
+    )
+    amount = ParagraphStyle(
+        'RcAmount', fontName=_BOLD, fontSize=8.5, leading=11,
+        alignment=TA_RIGHT, textColor=COLOR_TEXT,
+    )
+    amount_b = ParagraphStyle(
+        'RcAmountB', fontName=_BOLD, fontSize=9, leading=12,
+        alignment=TA_RIGHT, textColor=COLOR_TEXT,
+    )
+    right_b = ParagraphStyle(
+        'RcRightB', fontName=_BOLD, fontSize=9, leading=12,
+        alignment=TA_RIGHT, textColor=COLOR_TEXT,
+    )
+    meta = ParagraphStyle(
+        'RcMeta', fontName=_FONT, fontSize=7.5, leading=10,
+        alignment=TA_RIGHT, textColor=COLOR_MUTED,
+    )
+    grand_l = ParagraphStyle(
+        'RcGrandL', fontName=_BOLD, fontSize=10, leading=13,
+        alignment=TA_RIGHT, textColor=COLOR_WHITE,
+    )
+    grand_v = ParagraphStyle(
+        'RcGrandV', fontName=_BOLD, fontSize=10, leading=13,
+        alignment=TA_RIGHT, textColor=COLOR_WHITE,
+    )
+
+    def rule(thick=0.4):
+        return HRFlowable(width='100%', thickness=thick, color=COLOR_TEXT, spaceBefore=2, spaceAfter=3)
+
+    def kv(label, value, *, bold=False, grand=False):
+        label_style = grand_l if grand else (right_b if bold else meta)
+        value_style = grand_v if grand else (amount_b if bold else amount)
+        table = Table(
+            [[_p(value, value_style), _p(label, label_style)]],
+            colWidths=[usable * 0.58, usable * 0.42],
+        )
+        cmds = [
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 1),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 1),
+            ('TOPPADDING', (0, 0), (-1, -1), 2 if not grand else 5),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 2 if not grand else 5),
+            ('ALIGN', (0, 0), (0, 0), 'RIGHT'),
+            ('ALIGN', (1, 0), (1, 0), 'RIGHT'),
+        ]
+        if grand:
+            cmds.append(('BACKGROUND', (0, 0), (-1, -1), COLOR_TEXT))
+        table.setStyle(TableStyle(cmds))
+        return table
+
+    elements = [
+        _p(store.name, center),
+        _p('فاتورة مبيعات', center_sm),
+    ]
+    if store.phone:
+        elements.append(_p(store.phone, center_muted))
+    if store.address:
+        elements.append(_p(store.address[:70], center_muted))
+    elements.append(Spacer(1, 1))
+    elements.append(_p(f'العملة: {currency_name} ({currency})', center))
+    elements.append(rule(0.8))
+
+    elements.append(kv('رقم الفاتورة', sale.invoice_number, bold=True))
+    elements.append(kv('التاريخ', sale.created_at.strftime('%Y-%m-%d  %H:%M')))
+    elements.append(kv('طريقة الدفع', method))
+    elements.append(kv('العملة', f'{currency_name} — {currency}', bold=True))
+    if sale.customer_id:
+        elements.append(kv('العميل', sale.customer.name, bold=True))
+        if sale.customer.phone:
+            elements.append(kv('هاتف العميل', sale.customer.phone))
+    else:
+        elements.append(kv('العميل', 'زائر'))
+    if sale.created_by_id:
+        try:
+            user = sale.created_by
+            cashier = (user.get_full_name() or user.username) if user else ''
+        except Exception:
+            cashier = ''
+        if cashier:
+            elements.append(kv('الكاشير', cashier))
+
+    elements.append(rule(0.6))
+    elements.append(_p('الأصناف', right_b))
+
+    for item in items:
+        elements.append(_p(item.product_name, right_b))
+        if item.imei:
+            elements.append(_p(f'IMEI: {item.imei}', meta))
+        elif item.sku:
+            elements.append(_p(f'SKU: {item.sku}', meta))
+        detail = Table(
+            [[
+                _p(_receipt_amount(item.line_total, currency), amount),
+                _p(f'{_qty_text(item.quantity)} × {_receipt_amount(item.unit_price, currency)}', meta),
+            ]],
+            colWidths=[usable * 0.42, usable * 0.58],
+        )
+        detail.setStyle(TableStyle([
+            ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ('LEFTPADDING', (0, 0), (-1, -1), 0),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('TOPPADDING', (0, 0), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 1),
+            ('LINEBELOW', (0, 0), (-1, -1), 0.2, COLOR_BORDER),
+        ]))
+        elements.append(detail)
+        elements.append(Spacer(1, 1.5))
+
+    elements.append(rule(0.5))
+    elements.append(kv('المجموع', _receipt_amount(sale.subtotal, currency)))
+    if sale.discount and sale.discount > 0:
+        elements.append(kv('الخصم', _receipt_amount(sale.discount, currency)))
+    if sale.tax_amount and sale.tax_amount > 0:
+        elements.append(kv('الضريبة', _receipt_amount(sale.tax_amount, currency)))
+    if sale.total_returned and sale.total_returned > 0:
+        elements.append(kv('المرتجعات', _receipt_amount(sale.total_returned, currency)))
+        elements.append(kv('الصافي', _receipt_amount(sale.net_total, currency), grand=True))
+    else:
+        elements.append(kv('الإجمالي', _receipt_amount(sale.total, currency), grand=True))
+    elements.append(kv('المدفوع', _receipt_amount(sale.amount_paid, currency), bold=True))
+    if due > 0:
+        elements.append(kv('المتبقي', _receipt_amount(due, currency), bold=True))
+
+    payments = list(sale.payments.all()[:6])
+    if len(payments) > 1:
+        elements.append(Spacer(1, 2))
+        elements.append(_p('الدفعات', right_b))
+        for pay in payments:
+            pay_name = method_labels.get(pay.method, pay.method)
+            elements.append(kv(pay_name, _receipt_amount(pay.amount, currency)))
+
+    if sale.notes:
+        elements.append(Spacer(1, 2))
+        elements.append(_p(sale.notes[:120], center_muted))
+
+    footer_text = ''
+    try:
+        if hasattr(store, 'settings') and store.settings and store.settings.invoice_footer:
+            footer_text = store.settings.invoice_footer.strip()
+    except Exception:
+        footer_text = ''
+
+    elements.append(Spacer(1, 3))
+    elements.append(rule(0.4))
+    if footer_text:
+        elements.append(_p(footer_text, center_sm))
+    elements.append(_p('شكراً لتعاملكم معنا', center_sm))
+    elements.append(_p(f'جميع المبالغ بعملة {currency}', center_muted))
+
+    page_h = (
+        92 * mm
+        + max(1, len(items)) * 16 * mm
+        + (8 * mm if len(payments) > 1 else 0)
+        + (10 * mm if footer_text else 0)
+        + (8 * mm if sale.notes else 0)
+    )
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=(page_w, page_h),
+        rightMargin=margin,
+        leftMargin=margin,
+        topMargin=3 * mm,
+        bottomMargin=4 * mm,
+    )
+    doc.build(elements)
+    buffer.seek(0)
+    return buffer
+
+
+def pdf_http_response(sale, *, paper='a4'):
+    if paper == 'receipt':
+        buffer = generate_receipt_pdf(sale)
+    else:
+        buffer = generate_invoice_pdf(sale)
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="{sale.invoice_number}.pdf"'
     response['Content-Length'] = len(response.content)

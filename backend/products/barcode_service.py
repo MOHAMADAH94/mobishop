@@ -1,4 +1,7 @@
-"""Generate unique product barcodes within a store (Code 128 compatible numeric)."""
+"""Generate unique *internal* product barcodes within a store (Code 128 numeric).
+
+These are NOT GS1-registered retail identifiers. Do not present them as EAN/UPC.
+"""
 from __future__ import annotations
 
 import secrets
@@ -10,7 +13,7 @@ from products.models import Product
 
 
 def _candidate(store_id: int) -> str:
-    # Compact scannable code: store prefix + time + random
+    # Compact scannable Code 128 numeric: store prefix + time + random (stable once saved)
     stamp = int(time.time()) % 10_000_000
     rand = secrets.randbelow(10_000)
     return f'{store_id:04d}{stamp:07d}{rand:04d}'[:20]

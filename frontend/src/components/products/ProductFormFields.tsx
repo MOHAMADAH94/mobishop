@@ -142,7 +142,7 @@ export function ProductFormFields({
           </Button>
           {form.barcode.trim() && productId ? (
             <Link
-              to={`/products/barcode-print?ids=${productId}`}
+              to={`/labels?ids=${productId}`}
               className="shrink-0"
               title="طباعة ملصق الباركود"
             >

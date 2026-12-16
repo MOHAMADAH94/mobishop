@@ -1,5 +1,5 @@
-﻿Mobishop build 2026-12-08_18-54
-Frontend bundle: index-D0H29SC-.js
+﻿Mobishop build 2026-12-16_04-48
+Frontend bundle: index-czozWWtr.js
 
 === This build ===
 UX: collapsible dashboard sections + collapsible sidebar (state in localStorage)

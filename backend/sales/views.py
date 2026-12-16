@@ -50,8 +50,11 @@ class SaleViewSet(StoreOwnerMixin, viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=['get'])
     def pdf(self, request, pk=None):
         sale = self.get_object()
+        paper = (request.query_params.get('paper') or 'a4').strip().lower()
+        if paper not in ('a4', 'receipt'):
+            paper = 'a4'
         try:
-            return pdf_http_response(sale)
+            return pdf_http_response(sale, paper=paper)
         except Exception as exc:
             return Response(
                 {'detail': f'تعذر إنشاء ملف PDF للفاتورة: {exc}'},

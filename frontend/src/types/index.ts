@@ -35,8 +35,76 @@ export interface Store {
   ai_assistant_enabled?: boolean
   blacklist_enabled?: boolean
   compat_enabled?: boolean
+  label_printing_enabled?: boolean
   settings?: StoreSettings
   address?: string
+}
+
+export type LabelTemplateKind = 'small' | 'standard' | 'device' | 'price' | 'custom'
+export type LabelFieldKey = 'name' | 'model' | 'price' | 'barcode' | 'barcode_text' | 'imei' | 'sku'
+
+export interface LabelTemplate {
+  id: number
+  name: string
+  kind: LabelTemplateKind
+  width_mm: string
+  height_mm: string
+  fields: LabelFieldKey[]
+  is_system: boolean
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface LabelPrintSettings {
+  default_template: number | null
+  width_mm: string
+  height_mm: string
+  dpi: 203 | 300
+  media_type: 'gap' | 'black_mark' | 'continuous'
+  orientation: 'portrait' | 'landscape'
+  margin_mm: string
+  offset_x_mm: string
+  offset_y_mm: string
+  show_price_by_default: boolean
+  rotate_deg: 0 | 90 | 270
+  printer_profile: 'standard' | 'receipt_hybrid'
+  updated_at: string
+  size_presets: { width_mm: string; height_mm: string; label: string }[]
+  feature_enabled: boolean
+}
+
+export interface LabelJob {
+  product_id: number
+  name: string
+  model: string
+  sku: string
+  imei: string
+  price: string
+  price_label?: string
+  currency: string
+  barcode: string
+  barcode_text: string
+  symbology: string
+  jsbarcode_format: string
+  has_barcode: boolean
+}
+
+export interface LabelBatchPreview {
+  totals: { selected_products: number; total_labels: number }
+  template: LabelTemplate | null
+  width_mm: string
+  height_mm: string
+  fields: LabelFieldKey[]
+  dpi: number
+  media_type: string
+  orientation: string
+  rotate_deg?: 0 | 90 | 270
+  margin_mm: string
+  offset_x_mm: string
+  offset_y_mm: string
+  labels: LabelJob[]
+  print_notes: string[]
 }
 
 export interface BlacklistedDevice {

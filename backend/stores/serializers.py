@@ -81,7 +81,7 @@ class StoreListSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'name', 'business_type', 'currency', 'phone',
             'catalog_enabled', 'store_app_enabled', 'ai_assistant_enabled',
-            'blacklist_enabled', 'compat_enabled',
+            'blacklist_enabled', 'compat_enabled', 'label_printing_enabled',
             'is_active', 'created_at', 'role', 'subscription',
         )
 

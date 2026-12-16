@@ -21,6 +21,7 @@ import {
   ShieldAlert,
   Puzzle,
   Banknote,
+  Tag,
   ChevronDown,
   type LucideIcon,
 } from 'lucide-react'
@@ -53,6 +54,7 @@ const SIDEBAR_SECTION_DEFAULTS: Record<string, boolean> = {
   home: true,
   sales: true,
   inventory: false,
+  labels: false,
   purchases: false,
   ops: false,
   catalog: false,
@@ -87,6 +89,11 @@ const navSections: NavSection[] = [
       { to: '/categories', icon: Tags, label: 'التصنيفات' },
       { to: '/inventory', icon: ClipboardList, label: 'سجل المخزون' },
     ],
+  },
+  {
+    id: 'labels',
+    title: 'الملصقات',
+    items: [{ to: '/labels', icon: Tag, label: 'طباعة الملصقات' }],
   },
   {
     id: 'purchases',

@@ -163,6 +163,15 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         value = (value or '').strip()
         if not value:
             return ''
+        # Keep previously stored barcode stable even if it fails new EAN/UPC checks
+        if self.instance and (self.instance.barcode or '') == value:
+            return value
+        from products.barcode_validation import validate_barcode_value
+
+        try:
+            value = validate_barcode_value(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
         store = self.context.get('store')
         qs = Product.objects.filter(store=store, barcode=value)
         if self.instance:

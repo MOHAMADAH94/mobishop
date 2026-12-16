@@ -236,7 +236,7 @@ export function ProductsPage() {
   }
 
   const barcodePrintHref =
-    selected.length > 0 ? `/products/barcode-print?ids=${selected.join(',')}` : '/products/barcode-print'
+    selected.length > 0 ? `/labels?ids=${selected.join(',')}` : '/labels'
 
   const pageIds = products.map((p) => p.id)
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selected.includes(id))
@@ -528,9 +528,9 @@ export function ProductsPage() {
                                 </Button>
                               ) : (
                                 <Link
-                                  to={`/products/barcode-print?ids=${p.id}`}
+                                  to={`/labels?ids=${p.id}`}
                                   className="inline-flex"
-                                  title="طباعة الباركود"
+                                  title="طباعة الملصقات"
                                 >
                                   <Button variant="ghost" size="sm" aria-label="طباعة الباركود">
                                     <Printer className="h-4 w-4" />
