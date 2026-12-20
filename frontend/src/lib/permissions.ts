@@ -31,10 +31,15 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   '/dashboard': ['dashboard'],
   '/pos': ['pos'],
   '/products': ['products', 'products_read'],
+  '/products/new': ['products'],
   '/categories': ['categories'],
   '/inventory': ['inventory'],
   '/labels': ['products', 'products_read'],
   '/products/barcode-print': ['products', 'products_read'],
+  '/catalog/settings': ['settings'],
+  '/store-app': ['settings'],
+  '/blacklist': ['pos', 'sales', 'products', 'products_read'],
+  '/compat/parts': ['products', 'products_read', 'repairs'],
   '/sales': ['sales', 'pos'],
   '/repairs': ['repairs'],
   '/expenses': ['expenses', 'expenses_read'],
@@ -58,14 +63,20 @@ export function hasPermission(role: Role | null | undefined, ...perms: string[])
 }
 
 export function canAccessRoute(role: Role | null | undefined, path: string): boolean {
+  const list = role?.permissions ?? []
+  const allowed = (required: string[]) => list.includes('*') || required.some((p) => list.includes(p))
+
+  if (/^\/products\/\d+\/edit$/.test(path)) return allowed(['products'])
+
   const required = ROUTE_PERMISSIONS[path]
-  if (required) {
-    const list = role?.permissions ?? []
-    if (list.includes('*')) return true
-    return required.some((p) => list.includes(p))
+  if (required) return allowed(required)
+
+  const prefixes = Object.keys(ROUTE_PERMISSIONS).sort((a, b) => b.length - a.length)
+  for (const prefix of prefixes) {
+    if (path.startsWith(`${prefix}/`)) return allowed(ROUTE_PERMISSIONS[prefix])
   }
   if (path.startsWith('/smart-business')) {
     return canAccessRoute(role, '/smart-business')
   }
-  return true
+  return false
 }

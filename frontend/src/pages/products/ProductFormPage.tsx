@@ -10,9 +10,11 @@ import {
 } from '../../components/products/ProductFormFields'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency'
 import { useToastStore } from '../../stores/toastStore'
 import { extractList } from '../../lib/apiHelpers'
 import { clampQtyPrecision, quantityStep } from '../../lib/quantity'
+import { parseLooseInt, parseLooseNumber } from '../../lib/digits'
 import { adjustCachedProductQty, putCachedProduct } from '../../offline/cache'
 import { enqueueOperation, newClientRequestId } from '../../offline/outbox'
 import { useOnlineStatus } from '../../offline/useOfflineSync'
@@ -26,6 +28,7 @@ export function ProductFormPage() {
   const online = useOnlineStatus()
   const refreshStores = useAuthStore((s) => s.refreshStores)
   const catalogEnabled = Boolean(store?.catalog_enabled)
+  const { display, base } = useDisplayCurrency()
   const isEdit = Boolean(id)
   const [categories, setCategories] = useState<Category[]>([])
   const [loading, setLoading] = useState(false)
@@ -75,7 +78,7 @@ export function ProductFormPage() {
   }, [id, toast, isEdit])
 
   const parseFormQty = (raw: string) => {
-    const n = form.allow_fractional_quantity ? parseFloat(raw) : parseInt(raw, 10)
+    const n = form.allow_fractional_quantity ? parseLooseNumber(raw) : parseLooseInt(raw)
     return Number.isNaN(n) ? 0 : n
   }
 
@@ -231,7 +234,12 @@ export function ProductFormPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">{isEdit ? 'تعديل منتج' : 'منتج جديد'}</h1>
+        <div>
+          <h1 className="text-2xl font-bold">{isEdit ? 'تعديل منتج' : 'منتج جديد'}</h1>
+          {display !== base && (
+            <p className="text-sm text-[var(--text-muted)]">أدخل الأسعار بالعملة الأساسية {base}. العرض في القائمة يكون بـ {display}.</p>
+          )}
+        </div>
         {!online && (
           <span className="rounded-lg border border-orange-500/40 bg-orange-500/10 px-2.5 py-1 text-xs">
             غير متصل

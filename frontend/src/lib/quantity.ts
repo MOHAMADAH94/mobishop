@@ -1,3 +1,5 @@
+import { normalizeDigits } from './digits'
+
 /** Max fractional places for product quantities (matches backend MAX_PRECISION). */
 export const MAX_QTY_PRECISION = 4
 
@@ -50,8 +52,9 @@ export function parseQtyInput(
   opts: { allowFractional: boolean; precision?: number; min?: number; max?: number },
 ): number | null {
   const { allowFractional, precision = 0, min = 0, max } = opts
-  if (raw.trim() === '') return null
-  const parsed = allowFractional ? parseFloat(raw) : parseInt(raw, 10)
+  const text = normalizeDigits(raw)
+  if (text.trim() === '') return null
+  const parsed = allowFractional ? parseFloat(text) : parseInt(text, 10)
   if (Number.isNaN(parsed)) return null
   let next = allowFractional ? roundQty(parsed, precision) : Math.round(parsed)
   if (min != null) next = Math.max(min, next)

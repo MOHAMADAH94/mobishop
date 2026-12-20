@@ -106,6 +106,12 @@ class StoreSettings(models.Model):
     low_stock_threshold = models.PositiveIntegerField(default=5)
     invoice_footer = models.TextField(blank=True, default='')
     invoice_prefix = models.CharField(max_length=10, default='INV')
+    display_currency = models.CharField(
+        max_length=10,
+        blank=True,
+        default='',
+        help_text='عملة عرض الأسعار. فارغ يعني العملة الأساسية. لا يغيّر الأسعار المحفوظة.',
+    )
 
     def __str__(self):
         return f'إعدادات {self.store.name}'

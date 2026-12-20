@@ -9,6 +9,7 @@ import { BarcodeScannerModal } from '../../components/barcode/BarcodeScannerModa
 import { useToastStore } from '../../stores/toastStore'
 import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
 import { formatMoney, cn } from '../../lib/utils'
+import { normalizeDigits, parseLooseNumber } from '../../lib/digits'
 import {
   buildRateMap,
   convertAmount,
@@ -24,6 +25,7 @@ import {
 import { lookupProductByCode } from '../../lib/productLookup'
 import { extractList } from '../../lib/apiHelpers'
 import { downloadPdfSafe } from '../../lib/downloadPdf'
+import { printLocalReceipt, type LocalReceipt } from '../../lib/printReceipt'
 import { clampQtyPrecision, formatQtyDisplay, parseQtyInput, quantityStep, roundQty } from '../../lib/quantity'
 import { CustomerDebtRefs } from '../../components/customers/CustomerDebtRefs'
 import {
@@ -92,6 +94,8 @@ export function POSPage() {
   const [currencyRows, setCurrencyRows] = useState<StoreCurrenciesResponse['currencies']>([])
   const [activeCurrencies, setActiveCurrencies] = useState<string[]>([baseCurrency])
   const [discount, setDiscount] = useState('0')
+  const [priceDrafts, setPriceDrafts] = useState<Record<number, string>>({})
+  const [lastReceipt, setLastReceipt] = useState<{ saleId?: number; invoice: string; local?: LocalReceipt } | null>(null)
   const [loading, setLoading] = useState(false)
   const [taxRate, setTaxRate] = useState(15)
   const [scannerOpen, setScannerOpen] = useState(false)
@@ -283,7 +287,8 @@ export function POSPage() {
       setCart((c) => c.map((x) => (x.product.id === productId ? { ...x, quantity: minQty } : x)))
       return
     }
-    const rawNum = allowFractional ? parseFloat(raw) : parseInt(raw, 10)
+    const normalizedQty = normalizeDigits(raw)
+    const rawNum = allowFractional ? parseFloat(normalizedQty) : parseInt(normalizedQty, 10)
     if (!Number.isNaN(rawNum) && rawNum > maxQty) toast('الكمية غير كافية', 'error')
     setCart((c) => c.map((x) => (x.product.id === productId ? { ...x, quantity: parsed } : x)))
   }
@@ -439,18 +444,23 @@ export function POSPage() {
   }
 
   const updateCartPrice = (productId: number, raw: string) => {
-    if (raw.trim() === '') {
+    const text = normalizeDigits(raw)
+    setPriceDrafts((drafts) => ({ ...drafts, [productId]: text }))
+    if (text.trim() === '') {
       setCart((c) =>
         c.map((x) => (x.product.id === productId ? { ...x, unit_price: 0 } : x)),
       )
       return
     }
-    const num = parseFloat(raw)
+    const num = parseLooseNumber(text)
     if (Number.isNaN(num) || num < 0) return
+    const basePrice = paymentCurrency === baseCurrency
+      ? roundPrice(num)
+      : convertAmount(num, paymentCurrency, baseCurrency, baseCurrency, effectiveRates, 4)
     setCart((c) =>
       c.map((x) =>
         x.product.id === productId
-          ? { ...x, unit_price: roundPrice(num) }
+          ? { ...x, unit_price: roundPrice(basePrice) }
           : x,
       ),
     )
@@ -460,7 +470,7 @@ export function POSPage() {
     const rates = new Map(currencyRates)
     if (paymentCurrency !== baseCurrency) {
       const display = roundMoney(
-        parseFloat(exchangeRateOverride || defaultDisplayRate(paymentCurrency)),
+        parseLooseNumber(exchangeRateOverride || defaultDisplayRate(paymentCurrency)),
       )
       if (display > 0) {
         rates.set(
@@ -491,7 +501,10 @@ export function POSPage() {
     )
 
   const subtotalBase = cart.reduce((s, c) => s + c.unit_price * c.quantity, 0)
-  const discountNum = parseFloat(discount) || 0
+  const discountEntered = parseLooseNumber(discount) || 0
+  const discountNum = paymentCurrency === baseCurrency
+    ? discountEntered
+    : convertAmount(discountEntered, paymentCurrency, baseCurrency, baseCurrency, effectiveRates, 4)
   const taxBase = (subtotalBase - discountNum) * (taxRate / 100)
   const totalBase = subtotalBase - discountNum + taxBase
   const subtotal = toPayment(subtotalBase)
@@ -503,7 +516,7 @@ export function POSPage() {
   const usedMethods = new Set(paymentLines.map((l) => l.method))
 
   const paidSum = (() => {
-    const explicit = paymentLines.reduce((s, l) => s + (parseFloat(l.amount) || 0), 0)
+    const explicit = paymentLines.reduce((s, l) => s + (parseLooseNumber(l.amount) || 0), 0)
     if (paymentLines.length === 1 && paymentLines[0].amount.trim() === '') {
       return allowCredit ? 0 : roundPrice(total)
     }
@@ -536,7 +549,7 @@ export function POSPage() {
 
   const fillRemainingOnLine = (index: number) => {
     const others = paymentLines.reduce(
-      (s, l, i) => (i === index ? s : s + (parseFloat(l.amount) || 0)),
+      (s, l, i) => (i === index ? s : s + (parseLooseNumber(l.amount) || 0)),
       0,
     )
     const fill = roundPrice(Math.max(0, total - others))
@@ -548,7 +561,7 @@ export function POSPage() {
       return [{ method: paymentLines[0].method, amount: roundPrice(total) }]
     }
     return paymentLines
-      .map((l) => ({ method: l.method, amount: roundPrice(parseFloat(l.amount) || 0) }))
+      .map((l) => ({ method: l.method, amount: roundPrice(parseLooseNumber(l.amount) || 0) }))
       .filter((l) => l.amount > 0)
   }
 
@@ -602,24 +615,48 @@ export function POSPage() {
       ...(paymentCurrency !== baseCurrency
         ? (() => {
             const display = roundMoney(
-              parseFloat(exchangeRateOverride || defaultDisplayRate(paymentCurrency)),
+              parseLooseNumber(exchangeRateOverride || defaultDisplayRate(paymentCurrency)),
             )
             return display > 0 ? { display_exchange_rate: display } : {}
           })()
         : {}),
     }
 
+    const localReceipt = (): LocalReceipt => ({
+      storeName: store?.name || '',
+      invoice: 'محلي',
+      currency: paymentCurrency,
+      createdAt: new Date().toLocaleString('en-GB'),
+      lines: cart.map((item) => ({
+        name: item.product.name,
+        quantity: String(item.quantity),
+        unitPrice: formatMoney(toPayment(item.unit_price), paymentCurrency),
+        lineTotal: formatMoney(toPayment(item.unit_price * item.quantity), paymentCurrency),
+      })),
+      subtotal: formatMoney(subtotal, paymentCurrency),
+      discount: formatMoney(discountDisplay, paymentCurrency),
+      tax: formatMoney(tax, paymentCurrency),
+      total: formatMoney(total, paymentCurrency),
+      paid: formatMoney(paidSum, paymentCurrency),
+      footer: store?.settings?.invoice_footer || '',
+    })
+
     const saveOffline = async (adjustLocalQty: boolean) => {
       if (!store?.id) {
         toast('لا يمكن البيع دون اتصال بدون متجر محدد', 'error')
         return false
       }
+      const snapshot = localReceipt()
       const entry = await enqueueSale(store.id, payload, clientRequestId)
       if (adjustLocalQty) {
         await applyLocalSaleQty(store.id, payload.items)
       }
+      snapshot.invoice = entry.localLabel
+      setLastReceipt({ invoice: entry.localLabel, local: snapshot })
+      printLocalReceipt(snapshot)
       toast(`حُفظت الفاتورة محلياً ${entry.localLabel} — ستُزامَن عند الاتصال`, 'success')
       setCart([])
+      setPriceDrafts({})
       setDiscount('0')
       setPaymentLines([{ method: 'cash', amount: '' }])
       setAllowCredit(false)
@@ -637,9 +674,11 @@ export function POSPage() {
         client_request_id: clientRequestId,
       })
       toast(`تم إنشاء الفاتورة ${data.invoice_number}`, 'success')
+      setLastReceipt({ saleId: data.id, invoice: data.invoice_number })
       await downloadPdfSafe(`/sales/${data.id}/pdf/?paper=receipt`, `${data.invoice_number}.pdf`, (m) => toast(m, 'error'))
       if (store?.id) void refreshOfflineCaches(store.id)
       setCart([])
+      setPriceDrafts({})
       setDiscount('0')
       setPaymentLines([{ method: 'cash', amount: '' }])
       setAllowCredit(false)
@@ -727,7 +766,7 @@ export function POSPage() {
                         </span>
                       </span>
                       <span className="shrink-0 whitespace-nowrap text-sm text-[var(--primary)] sm:text-base">
-                        {formatMoney(p.sell_price, baseCurrency)}
+                        {formatMoney(toPayment(parsePrice(p.sell_price)), paymentCurrency)}
                       </span>
                     </button>
                   </li>
@@ -743,7 +782,6 @@ export function POSPage() {
               <ul className="space-y-2">
                 {cart.map((item) => {
                   const frac = productAllowsFractional(item.product)
-                  const step = productQtyStep(item.product)
                   return (
                     <li
                       key={item.product.id}
@@ -765,13 +803,18 @@ export function POSPage() {
                           <p className="truncate font-medium">{item.product.name}</p>
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                             <label className="flex min-w-0 items-center gap-1.5 text-[var(--text-muted)]">
-                              <span className="shrink-0">السعر</span>
+                              <span className="shrink-0">السعر ({paymentCurrency})</span>
                               <input
-                                type="number"
-                                min={0}
-                                step="0.0001"
-                                value={priceInputValue(item.unit_price)}
+                                type="text"
+                                inputMode="decimal"
+                                dir="ltr"
+                                value={priceDrafts[item.product.id] ?? priceInputValue(toPayment(item.unit_price))}
                                 onChange={(e) => updateCartPrice(item.product.id, e.target.value)}
+                                onBlur={() => setPriceDrafts((drafts) => {
+                                  const next = { ...drafts }
+                                  delete next[item.product.id]
+                                  return next
+                                })}
                                 className="w-28 max-w-full rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-2 py-1.5 text-left font-medium text-[var(--text)] [font-variant-numeric:tabular-nums] sm:py-1"
                                 lang="en"
                               />
@@ -780,9 +823,14 @@ export function POSPage() {
                               = {formatLineAmount(item.unit_price * Number(item.quantity))}
                             </span>
                           </div>
+                          {paymentCurrency !== baseCurrency && (
+                            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                              ≈ {formatMoney(item.unit_price, baseCurrency)} بالعملة الأساسية
+                            </p>
+                          )}
                           {item.unit_price > parsePrice(item.product.sell_price) + 1e-9 && (
                             <p className="mt-0.5 text-xs text-emerald-600">
-                              أعلى من السعر الافتراضي ({formatMoney(item.product.sell_price, baseCurrency)})
+                              أعلى من السعر الافتراضي ({formatMoney(toPayment(parsePrice(item.product.sell_price)), paymentCurrency)})
                             </p>
                           )}
                         </div>
@@ -798,17 +846,15 @@ export function POSPage() {
                             −
                           </button>
                           <input
-                            type="number"
-                            min={minSellableQty(item.product)}
-                            max={maxSellableQty(item.product)}
-                            step={step}
+                            type="text"
+                            inputMode={frac ? 'decimal' : 'numeric'}
+                            dir="ltr"
                             value={item.quantity}
-                            onChange={(e) => updateCartQty(item.product.id, e.target.value)}
+                            onChange={(e) => updateCartQty(item.product.id, normalizeDigits(e.target.value))}
                             onFocus={(e) => e.target.select()}
                             className="h-10 w-16 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-1 text-center font-medium tabular-nums text-[var(--text)] sm:h-8"
                             lang="en"
                             aria-label="الكمية"
-                            inputMode={frac ? 'decimal' : 'numeric'}
                           />
                           <button
                             type="button"
@@ -884,8 +930,18 @@ export function POSPage() {
               <select
                 value={paymentCurrency}
                 onChange={(e) => {
-                  setPaymentCurrency(e.target.value)
+                  const next = e.target.value
+                  const entered = parseLooseNumber(discount) || 0
+                  const baseDiscount = paymentCurrency === baseCurrency
+                    ? entered
+                    : convertAmount(entered, paymentCurrency, baseCurrency, baseCurrency, effectiveRates, 4)
+                  const shown = next === baseCurrency
+                    ? baseDiscount
+                    : convertAmount(baseDiscount, baseCurrency, next, baseCurrency, effectiveRates, 4)
+                  setDiscount(priceInputValue(shown) || '0')
+                  setPaymentCurrency(next)
                   setExchangeRateOverride('')
+                  setPriceDrafts({})
                 }}
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2"
               >
@@ -949,16 +1005,16 @@ export function POSPage() {
                     <label className="mb-1 block text-xs text-[var(--text-muted)]">المبلغ</label>
                     <div className="flex gap-2">
                       <input
-                        type="number"
-                        step="0.0001"
-                        min="0"
+                        type="text"
+                        inputMode="decimal"
+                        dir="ltr"
                         value={line.amount}
                         placeholder={
                           paymentLines.length === 1 && !allowCredit
                             ? priceInputValue(total)
                             : '0'
                         }
-                        onChange={(e) => setLineAmount(index, e.target.value)}
+                        onChange={(e) => setLineAmount(index, normalizeDigits(e.target.value))}
                         className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 text-sm"
                         lang="en"
                       />
@@ -1022,7 +1078,12 @@ export function POSPage() {
               )}
             </div>
 
-            <Input label="خصم" type="number" value={discount} onChange={(e) => setDiscount(e.target.value)} />
+            <Input
+              label={`خصم (${paymentCurrency})`}
+              type="number"
+              value={discount}
+              onChange={(e) => setDiscount(e.target.value)}
+            />
             <div className="space-y-2 rounded-xl bg-[var(--bg-muted)] p-4 text-sm">
               <div className="flex justify-between"><span>المجموع</span><span>{formatMoney(subtotal, paymentCurrency)}</span></div>
               <div className="flex justify-between"><span>خصم</span><span>{formatMoney(discountDisplay, paymentCurrency)}</span></div>
@@ -1044,6 +1105,25 @@ export function POSPage() {
             <Button className="w-full" size="lg" onClick={checkout} loading={loading} disabled={cart.length === 0}>
               إتمام البيع
             </Button>
+            {lastReceipt && (
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  if (lastReceipt.local) printLocalReceipt(lastReceipt.local)
+                  else if (lastReceipt.saleId) {
+                    void downloadPdfSafe(
+                      `/sales/${lastReceipt.saleId}/pdf/?paper=receipt`,
+                      `${lastReceipt.invoice}.pdf`,
+                      (m) => toast(m, 'error'),
+                    )
+                  }
+                }}
+              >
+                إعادة طباعة {lastReceipt.invoice}
+              </Button>
+            )}
           </div>
         </Card>
       </div>

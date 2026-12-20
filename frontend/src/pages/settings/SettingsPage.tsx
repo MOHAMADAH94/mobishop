@@ -10,6 +10,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
 import { resolveCurrency, DEFAULT_CURRENCY } from '../../lib/currencies'
+import { parseLooseInt } from '../../lib/digits'
 import { StoreCurrenciesPanel } from '../../components/settings/StoreCurrenciesPanel'
 import type { Store, StoreSettings } from '../../types'
 
@@ -24,7 +25,9 @@ export function SettingsPage() {
     low_stock_threshold: '5',
     invoice_footer: '',
     invoice_prefix: 'INV',
+    display_currency: '',
   })
+  const [currencyCodes, setCurrencyCodes] = useState<string[]>([DEFAULT_CURRENCY])
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
   const isOwner = store?.role?.code === 'owner'
@@ -44,9 +47,16 @@ export function SettingsPage() {
           low_stock_threshold: String(s.low_stock_threshold),
           invoice_footer: s.invoice_footer,
           invoice_prefix: s.invoice_prefix,
+          display_currency: s.display_currency || '',
         })
       }
     })
+    api.get<{ base_currency: string; currencies: { code: string; is_active: boolean }[] }>('/stores/currencies/')
+      .then(({ data }) => {
+        const active = data.currencies.filter((c) => c.is_active).map((c) => c.code)
+        setCurrencyCodes(active.length ? active : [data.base_currency])
+      })
+      .catch(() => {})
   }, [store?.id, storeVersion])
 
   const exportExcel = async () => {
@@ -76,7 +86,7 @@ export function SettingsPage() {
       await api.patch('/stores/settings/', {
         ...settings,
         tax_rate: settings.tax_rate,
-        low_stock_threshold: parseInt(settings.low_stock_threshold, 10),
+        low_stock_threshold: parseLooseInt(settings.low_stock_threshold),
       })
       const { data: storesData } = await api.get<Store[] | { results: Store[] }>('/stores/')
       setStores(Array.isArray(storesData) ? storesData : storesData.results)
@@ -103,6 +113,22 @@ export function SettingsPage() {
               value={storeForm.currency}
               onChange={(currency) => setStoreForm({ ...storeForm, currency })}
             />
+            <div>
+              <label className="mb-1.5 block text-sm font-medium">عملة عرض الأسعار</label>
+              <select
+                value={settings.display_currency}
+                onChange={(e) => setSettings({ ...settings, display_currency: e.target.value })}
+                className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2"
+              >
+                <option value="">العملة الأساسية ({storeForm.currency})</option>
+                {currencyCodes.filter((code) => code !== storeForm.currency).map((code) => (
+                  <option key={code} value={code}>{code}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                تعرض الأسعار في المنتجات والملصقات والمعرض بهذه العملة. الأسعار المحفوظة والتقارير والصندوق لا تتغير.
+              </p>
+            </div>
           </div>
         </Card>
         <Card>

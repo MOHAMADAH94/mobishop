@@ -43,10 +43,10 @@ def expand_label_jobs(store, items: list[dict], *, max_labels: int = 500) -> lis
 
 def product_label_payload(product: Product, store) -> dict:
     from labels.pdf import format_label_price
+    from stores.currency_service import display_price
 
     code = (product.barcode or '').strip()
-    price = product.sell_price
-    currency = store.currency
+    price, currency = display_price(store, product.sell_price)
     return {
         'product_id': product.id,
         'name': product.name,

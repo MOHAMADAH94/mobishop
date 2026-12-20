@@ -11,6 +11,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
 import { hasPermission } from '../../lib/permissions'
 import { formatMoney } from '../../lib/utils'
+import { parseLooseNumber } from '../../lib/digits'
 import { extractList } from '../../lib/apiHelpers'
 import { CustomerDebtRefs } from '../../components/customers/CustomerDebtRefs'
 import { getCachedCustomers, putCachedCustomer } from '../../offline/cache'
@@ -189,7 +190,7 @@ export function CustomersPage() {
       toast('اختر مرجعاً للدفع', 'error')
       return
     }
-    const amount = parseFloat(payAmount)
+    const amount = parseLooseNumber(payAmount)
     if (!amount || amount <= 0) {
       toast('أدخل مبلغاً صحيحاً', 'error')
       return

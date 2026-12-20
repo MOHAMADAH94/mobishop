@@ -23,6 +23,7 @@ import {
 import { useToastStore } from '../../stores/toastStore'
 import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
 import { formatMoney, cn } from '../../lib/utils'
+import { normalizeDigits, parseLooseNumber } from '../../lib/digits'
 import { parsePrice, priceInputValue, roundPrice } from '../../lib/currencies'
 import { clampQtyPrecision, formatQtyDisplay } from '../../lib/quantity'
 import { lookupProductByCode } from '../../lib/productLookup'
@@ -217,8 +218,8 @@ export function PurchaseIntakePage() {
   const addFromForm = async (e: React.FormEvent) => {
     e.preventDefault()
     const qty = parseInt(productForm.quantity, 10)
-    const buyPrice = parseFloat(productForm.buy_price)
-    const sellPrice = parseFloat(productForm.sell_price || '0')
+    const buyPrice = parseLooseNumber(productForm.buy_price)
+    const sellPrice = parseLooseNumber(productForm.sell_price || '0')
 
     if (!productForm.name.trim()) {
       toast('اسم المنتج مطلوب', 'error')
@@ -330,7 +331,7 @@ export function PurchaseIntakePage() {
       )
       return
     }
-    const num = parseFloat(raw)
+    const num = parseLooseNumber(raw)
     if (Number.isNaN(num) || num < 0) return
     setCart((c) =>
       c.map((x) =>
@@ -342,7 +343,7 @@ export function PurchaseIntakePage() {
   }
 
   const subtotal = cart.reduce((s, c) => s + c.unit_cost * c.quantity, 0)
-  const discountNum = parseFloat(discount) || 0
+  const discountNum = parseLooseNumber(discount) || 0
   const tax = (subtotal - discountNum) * (taxRate / 100)
   const total = subtotal - discountNum + tax
   const selectedSupplier = suppliers.find((s) => String(s.id) === supplierId)
@@ -363,7 +364,7 @@ export function PurchaseIntakePage() {
       supplier_id: supplierId ? parseInt(supplierId, 10) : null,
       payment_method: paymentMethod,
       discount: discountNum,
-      amount_paid: amountPaid ? roundPrice(parseFloat(amountPaid)) : roundPrice(total),
+      amount_paid: amountPaid ? roundPrice(parseLooseNumber(amountPaid)) : roundPrice(total),
       notes,
       items: cart.map((c) => ({
         product_id: c.product.id,
@@ -559,11 +560,11 @@ export function PurchaseIntakePage() {
                         <label className="flex items-center gap-1.5 text-[var(--text-muted)]">
                           <span>سعر الشراء</span>
                           <input
-                            type="number"
-                            min={0}
-                            step="0.0001"
+                            type="text"
+                            inputMode="decimal"
+                            dir="ltr"
                             value={priceInputValue(item.unit_cost)}
-                            onChange={(e) => updateCartCost(item.product.id, e.target.value)}
+                            onChange={(e) => updateCartCost(item.product.id, normalizeDigits(e.target.value))}
                             className="w-28 rounded-lg border border-[var(--border)] bg-[var(--bg-card)] px-2 py-1 text-left font-medium text-[var(--text)] [font-variant-numeric:tabular-nums]"
                             lang="en"
                           />

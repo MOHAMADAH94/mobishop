@@ -12,6 +12,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { useAuthStore } from '../../stores/authStore'
 import { hasPermission } from '../../lib/permissions'
 import { formatMoney, formatDate } from '../../lib/utils'
+import { parseLooseNumber } from '../../lib/digits'
 import { Pagination } from '../../components/ui/Pagination'
 import type { Paginated, Purchase, PurchaseItem } from '../../types'
 
@@ -94,7 +95,7 @@ export function PurchasesPage() {
 
   const submitPayment = async () => {
     if (!selected) return
-    const amount = parseFloat(payAmount)
+    const amount = parseLooseNumber(payAmount)
     if (!amount || amount <= 0) {
       toast('أدخل مبلغاً صحيحاً', 'error')
       return

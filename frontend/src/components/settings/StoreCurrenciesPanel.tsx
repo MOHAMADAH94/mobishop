@@ -13,6 +13,7 @@ import {
   normalizeCurrency,
   rateQuoteLabel,
 } from '../../lib/currencies'
+import { parseLooseNumber } from '../../lib/digits'
 import type { StoreCurrenciesResponse, StoreCurrencyRow } from '../../types'
 
 interface RowState extends StoreCurrencyRow {
@@ -58,7 +59,7 @@ export function StoreCurrenciesPanel() {
       toast('اختر عملة', 'error')
       return
     }
-    const rate = parseFloat(newRate)
+    const rate = parseLooseNumber(newRate)
     if (!rate || rate <= 0) {
       toast('أدخل سعر صرف صحيح', 'error')
       return

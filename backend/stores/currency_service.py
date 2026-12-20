@@ -5,7 +5,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from rest_framework.exceptions import ValidationError
 
 from stores.currencies import is_allowed_currency, is_hard_currency, normalize_currency
-from stores.models import StoreCurrency
+from stores.models import StoreCurrency, StoreSettings
 
 TWOPLACES = Decimal('0.01')
 FOURPLACES = Decimal('0.0001')  # أسعار البيع/الوحدة حتى 4 منازل
@@ -176,6 +176,26 @@ def amount_in_base(amount, exchange_rate_to_base) -> Decimal:
     return quantize_price(
         Decimal(str(amount)) * Decimal(str(exchange_rate_to_base))
     )
+
+
+def get_display_currency(store) -> str:
+    """Currency used only to show prices. Empty or inactive falls back to the base currency."""
+    base = get_base_currency(store)
+    settings = StoreSettings.objects.filter(store=store).only('display_currency').first()
+    code = normalize_currency(getattr(settings, 'display_currency', '') or '')
+    if not code or code == base:
+        return base
+    active = StoreCurrency.objects.filter(store=store, code=code, is_active=True).exists()
+    return code if active else base
+
+
+def display_price(store, amount):
+    """Convert a base-currency price for display. Does not change stored prices."""
+    base = get_base_currency(store)
+    code = get_display_currency(store)
+    if code == base or amount is None:
+        return amount, code
+    return convert_amount(amount, base, code, store, places=FOURPLACES), code
 
 
 def serialize_currencies(store):

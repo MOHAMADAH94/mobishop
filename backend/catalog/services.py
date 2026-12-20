@@ -11,6 +11,17 @@ def _media_url(request, field):
     return url
 
 
+def _public_price(store, amount):
+    from stores.currency_service import display_price
+    converted, _code = display_price(store, amount)
+    return str(converted)
+
+
+def _public_currency(store):
+    from stores.currency_service import get_display_currency
+    return get_display_currency(store)
+
+
 def get_public_store(store, request):
     profile = get_catalog_profile(store)
     logo = profile.catalog_logo if profile and profile.catalog_logo else store.logo
@@ -26,7 +37,7 @@ def get_public_store(store, request):
         'address': profile.address if profile else '',
         'latitude': float(profile.latitude) if profile and profile.latitude is not None else None,
         'longitude': float(profile.longitude) if profile and profile.longitude is not None else None,
-        'currency': store.currency,
+        'currency': _public_currency(store),
         'show_prices': profile.show_prices if profile else True,
         'primary_color': (profile.primary_color or '') if profile else '',
         'home_layout': (
@@ -126,7 +137,7 @@ def build_public_product(product, store, request):
         'image_url': _media_url(request, product.image),
         'category_name': product.category.name if product.category_id else '',
         'category_slug': product.category.slug if product.category_id else '',
-        'sell_price': str(product.sell_price) if show_prices else None,
+        'sell_price': _public_price(store, product.sell_price) if show_prices else None,
         'in_stock': product.quantity > 0,
         'is_offer': product.is_catalog_offer,
         'catalog_slug': product.catalog_slug or str(product.id),

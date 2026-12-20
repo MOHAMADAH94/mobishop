@@ -52,14 +52,15 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
-UX: collapsible dashboard sections + collapsible sidebar (state in localStorage)
-Catalog branding: StoreCatalogProfile.primary_color (#RRGGBB) + home_layout
-  (categories | latest_products); public shop applies --primary; category images shown
-Blacklist: shared IMEI reports (Store.blacklist_enabled); survive store/user delete
-Compatibility section "التوافقات" (coming soon; Store.compat_enabled)
-Admin: subscription delete purges store+owner; dashboard cards for reports/compat
+POS: price and discount entered in the payment currency, converted to base before save
+Arabic/Persian digits accepted in number fields
+Receipt PDF height fits content; sales page keeps A4 and adds a receipt download
+Offline POS sale prints a local receipt without creating a second invoice
+Sidebar hides disabled features; unauthorized routes redirect
+Display currency for products, labels, and public shop (stored prices unchanged)
+Cashbox: partial purchase cash, later supplier cash payment, and cash refunds
 NEW MIGRATIONS (required):
-  stores 0015, 0016; blacklist 0001–0003; catalog 0005_catalog_branding
+  stores 0020_storesettings_display_currency
 Run: python manage.py migrate --noinput
 
 === Modules ===

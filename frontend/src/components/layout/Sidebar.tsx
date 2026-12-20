@@ -141,7 +141,17 @@ const navSections: NavSection[] = [
   },
 ]
 
-function isItemVisible(item: NavItem, roleCode?: string, role?: Role | null) {
+function featureOpen(path: string, store: ReturnType<typeof useCurrentStore>) {
+  if (path === '/labels') return store?.label_printing_enabled !== false
+  if (path === '/catalog/settings') return Boolean(store?.catalog_enabled)
+  if (path === '/store-app') return Boolean(store?.store_app_enabled)
+  if (path === '/blacklist') return Boolean(store?.blacklist_enabled)
+  if (path === '/compat/parts') return Boolean(store?.compat_enabled)
+  return true
+}
+
+function isItemVisible(item: NavItem, roleCode?: string, role?: Role | null, store?: ReturnType<typeof useCurrentStore>) {
+  if (!featureOpen(item.to, store ?? null)) return false
   if (item.ownerOnly) return roleCode === 'owner'
   return canAccessRoute(role, item.to)
 }
@@ -170,7 +180,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const sections = navSections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => isItemVisible(item, store?.role?.code, store?.role)),
+      items: section.items.filter((item) => isItemVisible(item, store?.role?.code, store?.role, store)),
     }))
     .filter((section) => section.items.length > 0)
 

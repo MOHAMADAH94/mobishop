@@ -69,21 +69,40 @@ class SubscriptionSerializer(serializers.ModelSerializer):
 class StoreSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = StoreSettings
-        fields = ('tax_rate', 'low_stock_threshold', 'invoice_footer', 'invoice_prefix')
+        fields = ('tax_rate', 'low_stock_threshold', 'invoice_footer', 'invoice_prefix', 'display_currency')
+
+    def validate_display_currency(self, value):
+        code = normalize_currency(value or '')
+        if not code:
+            return ''
+        if not is_allowed_currency(code):
+            raise serializers.ValidationError('اختر عملة من القائمة المعتمدة.')
+        request = self.context.get('request')
+        store = getattr(request, 'store', None) if request else None
+        if store:
+            base = get_base_currency(store)
+            if code != base and not StoreCurrency.objects.filter(store=store, code=code, is_active=True).exists():
+                raise serializers.ValidationError('عملة العرض يجب أن تكون من العملات المفعّلة في المتجر.')
+        return code
 
 
 class StoreListSerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     subscription = SubscriptionSerializer(read_only=True)
+    display_currency = serializers.SerializerMethodField()
 
     class Meta:
         model = Store
         fields = (
-            'id', 'name', 'business_type', 'currency', 'phone',
+            'id', 'name', 'business_type', 'currency', 'phone', 'display_currency',
             'catalog_enabled', 'store_app_enabled', 'ai_assistant_enabled',
             'blacklist_enabled', 'compat_enabled', 'label_printing_enabled',
             'is_active', 'created_at', 'role', 'subscription',
         )
+
+    def get_display_currency(self, obj):
+        from stores.currency_service import get_display_currency
+        return get_display_currency(obj)
 
     def get_role(self, obj):
         request = self.context.get('request')

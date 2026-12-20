@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FileText, Download, XCircle, RotateCcw, Eye, Wallet, Search } from 'lucide-react'
+import { FileText, Download, Printer, XCircle, RotateCcw, Eye, Wallet, Search } from 'lucide-react'
 import { api, getErrorMessage } from '../../api/client'
 import { downloadPdfSafe } from '../../lib/downloadPdf'
 import { Card } from '../../components/ui/Card'
@@ -13,6 +13,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { useAuthStore } from '../../stores/authStore'
 import { hasPermission } from '../../lib/permissions'
 import { formatMoney, formatDate } from '../../lib/utils'
+import { parseLooseInt, parseLooseNumber } from '../../lib/digits'
 import { Pagination } from '../../components/ui/Pagination'
 import type { Paginated, Sale, SaleItem } from '../../types'
 
@@ -97,10 +98,10 @@ export function SalesPage() {
   const submitPartialReturn = async () => {
     if (!selected) return
     const items = Object.entries(returnQty)
-      .filter(([, q]) => q && parseInt(q, 10) > 0)
+      .filter(([, q]) => q && parseLooseInt(q) > 0)
       .map(([sale_item_id, quantity]) => ({
         sale_item_id: parseInt(sale_item_id, 10),
-        quantity: parseInt(quantity, 10),
+        quantity: parseLooseInt(quantity),
       }))
     if (items.length === 0) {
       toast('حدد كمية مرتجع لمنتج واحد على الأقل', 'error')
@@ -139,7 +140,7 @@ export function SalesPage() {
 
   const submitPayment = async () => {
     if (!selected) return
-    const amount = parseFloat(payAmount)
+    const amount = parseLooseNumber(payAmount)
     if (!amount || amount <= 0) {
       toast('أدخل مبلغاً صحيحاً', 'error')
       return
@@ -229,9 +230,18 @@ export function SalesPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          title="فاتورة A4"
                           onClick={() => downloadPdfSafe(`/sales/${s.id}/pdf/`, `${s.invoice_number}.pdf`, (m) => toast(m, 'error'))}
                         >
                           <Download className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          title="إيصال"
+                          onClick={() => downloadPdfSafe(`/sales/${s.id}/pdf/?paper=receipt`, `${s.invoice_number}-receipt.pdf`, (m) => toast(m, 'error'))}
+                        >
+                          <Printer className="h-4 w-4" />
                         </Button>
                       </div>
                     </td>
@@ -384,6 +394,13 @@ export function SalesPage() {
               >
                 <Download className="h-4 w-4" />
                 تحميل PDF
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => downloadPdfSafe(`/sales/${selected.id}/pdf/?paper=receipt`, `${selected.invoice_number}-receipt.pdf`, (m) => toast(m, 'error'))}
+              >
+                <Printer className="h-4 w-4" />
+                إيصال
               </Button>
               {canCancel && selected.status === 'completed' && (
                 <Button variant="danger" onClick={() => cancelSale(selected.id)}>

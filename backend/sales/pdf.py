@@ -848,20 +848,20 @@ def generate_receipt_pdf(sale):
     elements.append(_p('شكراً لتعاملكم معنا', center_sm))
     elements.append(_p(f'جميع المبالغ بعملة {currency}', center_muted))
 
-    page_h = (
-        92 * mm
-        + max(1, len(items)) * 16 * mm
-        + (8 * mm if len(payments) > 1 else 0)
-        + (10 * mm if footer_text else 0)
-        + (8 * mm if sale.notes else 0)
-    )
+    top_margin = 3 * mm
+    bottom_margin = 4 * mm
+    content_h = 0
+    for element in elements:
+        _w, height = element.wrap(usable, 10000)
+        content_h += height
+    page_h = max(70 * mm, content_h + top_margin + bottom_margin + 2 * mm)
     doc = SimpleDocTemplate(
         buffer,
         pagesize=(page_w, page_h),
         rightMargin=margin,
         leftMargin=margin,
-        topMargin=3 * mm,
-        bottomMargin=4 * mm,
+        topMargin=top_margin,
+        bottomMargin=bottom_margin,
     )
     doc.build(elements)
     buffer.seek(0)

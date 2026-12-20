@@ -7,13 +7,88 @@ from django.db.models.functions import Coalesce
 from expenses.models import Expense
 from purchases.models import Purchase, PurchasePayment
 from repairs.models import RepairOrder, RepairPayment
-from sales.models import Sale, SalePayment
+from sales.models import Sale, SalePayment, SaleReturn
 from stores.currency_service import ensure_base_currency_row, get_base_currency
 from stores.models import StoreCurrency
 
 
 def _q(value) -> Decimal:
     return Decimal(str(value or 0))
+
+
+def _cash_paid_on_sale(sale) -> Decimal:
+    payments = list(sale.payments.all())
+    if payments:
+        return sum((_q(p.amount) for p in payments if p.method == SalePayment.Method.CASH), Decimal('0'))
+    if sale.payment_method == Sale.PaymentMethod.CASH:
+        return _q(sale.amount_paid)
+    return Decimal('0')
+
+
+def _amount_paid_at(sale, when) -> Decimal:
+    payments = list(sale.payments.all())
+    if not payments:
+        return _q(sale.amount_paid)
+    later = sum((_q(p.amount) for p in payments if p.created_at > when), Decimal('0'))
+    paid = _q(sale.amount_paid) - later
+    return paid if paid > 0 else Decimal('0')
+
+
+def _cash_refunds_for_sale(sale) -> Decimal:
+    """Cash that left the drawer for returns, after unpaid debt absorbs its share."""
+    cash_paid = _cash_paid_on_sale(sale)
+    if cash_paid <= 0:
+        return Decimal('0')
+
+    refunded = Decimal('0')
+    returned_before = Decimal('0')
+    returns = sorted(sale.returns.all(), key=lambda row: (row.created_at, row.id))
+    for sale_return in returns:
+        refund = _q(sale_return.refund_amount)
+        paid_then = _amount_paid_at(sale, sale_return.created_at)
+        outstanding_before = max(Decimal('0'), _q(sale.total) - paid_then - returned_before)
+        outstanding_after = max(Decimal('0'), _q(sale.total) - paid_then - returned_before - refund)
+        debt_reduction = outstanding_before - outstanding_after
+        cash_due = refund - debt_reduction
+        if cash_due < 0:
+            cash_due = Decimal('0')
+        room = cash_paid - refunded
+        cash_refund = min(cash_due, room) if room > 0 else Decimal('0')
+        refunded += cash_refund
+        returned_before += refund
+
+    if sale.status == Sale.Status.CANCELLED and returns:
+        remaining = cash_paid - refunded
+        if remaining > 0:
+            refunded += remaining
+    return refunded
+
+
+def _purchase_cash_out(store, code) -> Decimal:
+    total = Decimal('0')
+    purchases = (
+        Purchase.objects.filter(store=store, currency=code)
+        .exclude(status=Purchase.Status.CANCELLED)
+        .prefetch_related('payments')
+    )
+    for purchase in purchases:
+        payments = list(purchase.payments.all())
+        paid_later = sum((_q(p.amount) for p in payments), Decimal('0'))
+        initial = _q(purchase.amount_paid) - paid_later
+        if initial < 0:
+            initial = Decimal('0')
+        cash_later = sum(
+            (_q(p.amount) for p in payments if p.method == PurchasePayment.Method.CASH),
+            Decimal('0'),
+        )
+        if not payments:
+            # فاتورة نقدية كاملة، أو دفعة جزئية أولى بلا صف دفعة. الشاشة تسجّل الجزئي نقداً.
+            if purchase.payment_method in (Purchase.PaymentMethod.CASH, Purchase.PaymentMethod.PARTIAL):
+                total += _q(purchase.amount_paid)
+            continue
+        # وجود دفعات لاحقة يعني أن الأول كان جزئياً، والدفعة الأولى نقدية في هذا النظام.
+        total += initial + cash_later
+    return total
 
 
 def compute_cashbox(store):
@@ -26,12 +101,18 @@ def compute_cashbox(store):
         code = row.code
         opening = _q(row.opening_cash_balance)
 
-        # دفعات نقدية مسجّلة (مبيعات جديدة بتقسيم الدفع + دفعات لاحقة)
+        cancelled_without_return = Sale.objects.filter(
+            store=store,
+            status=Sale.Status.CANCELLED,
+            returns__isnull=True,
+        ).values_list('id', flat=True)
+
+        # دفعات نقدية مسجّلة. الإلغاء بلا مرتجع يعيد النقد، لذلك تُستبعد فاتورته فقط.
         cash_sale_payments = SalePayment.objects.filter(
             store=store,
             method=SalePayment.Method.CASH,
             sale__currency=code,
-        ).exclude(sale__status=Sale.Status.CANCELLED).aggregate(
+        ).exclude(sale_id__in=cancelled_without_return).aggregate(
             t=Coalesce(Sum('amount'), Decimal('0')),
         )['t']
 
@@ -43,7 +124,7 @@ def compute_cashbox(store):
             store=store,
             currency=code,
             payment_method=Sale.PaymentMethod.CASH,
-        ).exclude(status=Sale.Status.CANCELLED).exclude(
+        ).exclude(id__in=cancelled_without_return).exclude(
             id__in=sales_with_payments,
         ).aggregate(
             t=Coalesce(Sum('amount_paid'), Decimal('0')),
@@ -76,6 +157,15 @@ def compute_cashbox(store):
             + _q(cash_repair_payments)
         )
 
+        cash_refunds = Decimal('0')
+        returned_sales = (
+            Sale.objects.filter(store=store, currency=code, returns__isnull=False)
+            .prefetch_related('payments', 'returns')
+            .distinct()
+        )
+        for sale in returned_sales:
+            cash_refunds += _cash_refunds_for_sale(sale)
+
         cash_expenses = Expense.objects.filter(
             store=store,
             currency=code,
@@ -83,23 +173,9 @@ def compute_cashbox(store):
             is_active=True,
         ).aggregate(t=Coalesce(Sum('amount'), Decimal('0')))['t']
 
-        cash_purchases = Purchase.objects.filter(
-            store=store,
-            currency=code,
-            payment_method=Purchase.PaymentMethod.CASH,
-        ).exclude(status=Purchase.Status.CANCELLED).aggregate(
-            t=Coalesce(Sum('amount_paid'), Decimal('0')),
-        )['t']
+        cash_purchases = _purchase_cash_out(store, code)
 
-        cash_purchase_payments = PurchasePayment.objects.filter(
-            store=store,
-            method=PurchasePayment.Method.CASH,
-            purchase__currency=code,
-        ).exclude(purchase__status=Purchase.Status.CANCELLED).aggregate(
-            t=Coalesce(Sum('amount'), Decimal('0')),
-        )['t']
-
-        cash_out = _q(cash_expenses) + _q(cash_purchases) + _q(cash_purchase_payments)
+        cash_out = _q(cash_expenses) + cash_purchases + cash_refunds
         balance = opening + cash_in - cash_out
 
         result.append({
@@ -114,7 +190,8 @@ def compute_cashbox(store):
                 'cash_sale_payments': str(_q(cash_sale_payments)),
                 'repair_cash': str(repair_deposit_extra + _q(cash_repair_payments)),
                 'expenses': str(_q(cash_expenses)),
-                'purchases': str(_q(cash_purchases) + _q(cash_purchase_payments)),
+                'purchases': str(cash_purchases),
+                'refunds': str(cash_refunds),
             },
         })
 

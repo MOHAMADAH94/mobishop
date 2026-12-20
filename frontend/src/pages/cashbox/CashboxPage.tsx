@@ -24,6 +24,7 @@ interface CashboxCurrency {
     repair_cash: string
     expenses: string
     purchases: string
+    refunds?: string
   }
 }
 
@@ -160,6 +161,7 @@ export function CashboxPage() {
                     <li className="flex justify-between"><span>صيانة نقدي</span><span>{c.breakdown.repair_cash}</span></li>
                     <li className="flex justify-between"><span>مصاريف</span><span>{c.breakdown.expenses}</span></li>
                     <li className="flex justify-between"><span>مشتريات</span><span>{c.breakdown.purchases}</span></li>
+                    <li className="flex justify-between"><span>مرتجعات نقدية</span><span>{c.breakdown.refunds || '0'}</span></li>
                   </ul>
                 </details>
                 {store?.role?.code === 'owner' && (

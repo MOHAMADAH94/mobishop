@@ -25,6 +25,7 @@ export interface Store {
   name: string
   business_type: string
   currency: string
+  display_currency?: string
   phone: string
   is_active: boolean
   created_at: string
@@ -131,6 +132,7 @@ export interface StoreSettings {
   low_stock_threshold: number
   invoice_footer: string
   invoice_prefix: string
+  display_currency?: string
 }
 
 export interface StoreCurrencyRow {

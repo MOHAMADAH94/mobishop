@@ -14,6 +14,7 @@ import { normalizeImei } from '../../lib/productLookup'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { formatMoney, formatDate } from '../../lib/utils'
+import { parseLooseNumber } from '../../lib/digits'
 import { getCachedCustomers } from '../../offline/cache'
 import { enqueueOperation, newClientRequestId } from '../../offline/outbox'
 import { useOnlineStatus } from '../../offline/useOfflineSync'
@@ -155,7 +156,7 @@ export function RepairsPage() {
       deposit_paid: form.deposit_paid || '0',
       estimated_delivery: form.estimated_delivery || null,
     }
-    if (editId && form.status === 'delivered' && deliveryPay && parseFloat(deliveryPay) > 0) {
+    if (editId && form.status === 'delivered' && deliveryPay && parseLooseNumber(deliveryPay) > 0) {
       payload.delivery_payment_amount = deliveryPay
       payload.delivery_payment_method = deliveryPayMethod
     }
@@ -256,7 +257,7 @@ export function RepairsPage() {
 
   const submitRepairPayment = async () => {
     if (!editId) return
-    const amount = parseFloat(payAmount)
+    const amount = parseLooseNumber(payAmount)
     if (!amount || amount <= 0) {
       toast('أدخل مبلغاً صحيحاً', 'error')
       return

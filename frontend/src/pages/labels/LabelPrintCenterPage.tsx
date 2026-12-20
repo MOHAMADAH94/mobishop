@@ -9,9 +9,9 @@ import { Input } from '../../components/ui/Input'
 import { Select } from '../../components/ui/Select'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency'
 import { useToastStore } from '../../stores/toastStore'
 import { extractList } from '../../lib/apiHelpers'
-import { formatMoney } from '../../lib/utils'
 import type {
   LabelBatchPreview,
   LabelFieldKey,
@@ -28,6 +28,7 @@ interface Row {
 
 export function LabelPrintCenterPage() {
   const store = useCurrentStore()
+  const { formatDisplay } = useDisplayCurrency()
   const refreshStores = useAuthStore((s) => s.refreshStores)
   const toast = useToastStore((s) => s.add)
   const [searchParams] = useSearchParams()
@@ -627,7 +628,7 @@ export function LabelPrintCenterPage() {
                   </span>
                 </span>
                 <span className="shrink-0 text-xs text-[var(--text-muted)]">
-                  {formatMoney(p.sell_price, store?.currency)}
+                  {formatDisplay(p.sell_price)}
                 </span>
               </button>
             ))}

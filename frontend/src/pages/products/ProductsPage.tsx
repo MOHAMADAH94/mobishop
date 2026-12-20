@@ -12,8 +12,8 @@ import { TableScroll } from '../../components/ui/TableScroll'
 import { useToastStore } from '../../stores/toastStore'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency'
 import { hasPermission } from '../../lib/permissions'
-import { formatMoney } from '../../lib/utils'
 import { formatQtyDisplay } from '../../lib/quantity'
 import { Pagination } from '../../components/ui/Pagination'
 import { cachedProductToProduct, getCachedProducts } from '../../offline/cache'
@@ -38,7 +38,7 @@ export function ProductsPage() {
   const store = useCurrentStore()
   const refreshStores = useAuthStore((s) => s.refreshStores)
   const catalogEnabled = Boolean(store?.catalog_enabled)
-  const currency = store?.currency
+  const { formatDisplay, display, base } = useDisplayCurrency()
   const storeVersion = useStoreVersion()
   const canManage = hasPermission(store?.role, 'products')
   const toast = useToastStore((s) => s.add)
@@ -262,7 +262,12 @@ export function ProductsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold">المنتجات</h1>
+        <div>
+          <h1 className="text-2xl font-bold">المنتجات</h1>
+          {display !== base && (
+            <p className="text-sm text-[var(--text-muted)]">الأسعار معروضة بـ {display} حسب سعر الصرف. الحفظ يبقى بـ {base}.</p>
+          )}
+        </div>
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
             <Link to={barcodePrintHref}>
@@ -479,8 +484,8 @@ export function ProductsPage() {
                       <td className="py-3 font-medium">{p.name}</td>
                       <td className="py-3 text-[var(--text-muted)]">{p.category_name || '—'}</td>
                       <td className="py-3 text-[var(--text-muted)]">{p.sku || '—'}</td>
-                      <td className="py-3">{formatMoney(p.buy_price, currency)}</td>
-                      <td className="py-3">{formatMoney(p.sell_price, currency)}</td>
+                      <td className="py-3">{formatDisplay(p.buy_price)}</td>
+                      <td className="py-3">{formatDisplay(p.sell_price)}</td>
                       <td className="py-3">
                         {formatQtyDisplay(p.quantity, {
                           allowFractional: p.allow_fractional_quantity,

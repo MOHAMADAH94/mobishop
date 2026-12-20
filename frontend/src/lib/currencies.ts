@@ -1,3 +1,5 @@
+import { parseLooseNumber } from './digits'
+
 export interface CurrencyOption {
   code: string
   label: string
@@ -76,7 +78,7 @@ export function roundPrice(value: number): number {
 /** Parse sell/unit price from API/form without collapsing to 2 decimals. */
 export function parsePrice(value: string | number | null | undefined): number {
   if (value == null || value === '') return 0
-  const n = typeof value === 'number' ? value : parseFloat(String(value).trim())
+  const n = typeof value === 'number' ? value : parseLooseNumber(String(value).trim())
   if (!Number.isFinite(n) || n < 0) return 0
   return roundPrice(n)
 }

@@ -12,6 +12,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { useAuthStore } from '../../stores/authStore'
 import { hasPermission } from '../../lib/permissions'
 import { formatMoney } from '../../lib/utils'
+import { parseLooseNumber } from '../../lib/digits'
 import { Pagination } from '../../components/ui/Pagination'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { enqueueOperation, newClientRequestId } from '../../offline/outbox'
@@ -117,7 +118,7 @@ export function ExpensesPage() {
     try {
       const payload = {
         ...form,
-        amount: parseFloat(form.amount),
+        amount: parseLooseNumber(form.amount),
       }
       if (editing) {
         if (!navigator.onLine) {
