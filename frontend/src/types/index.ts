@@ -5,6 +5,7 @@ export interface User {
   first_name: string
   last_name: string
   phone: string
+  account_access?: '' | 'suspended' | 'removed'
 }
 
 export interface Role {

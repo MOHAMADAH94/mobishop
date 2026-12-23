@@ -15,9 +15,11 @@ from sales.customer_account import (
     sale_outstanding,
 )
 from stores.currency_service import (
-    FOURPLACES,
     convert_amount,
+    currency_amount_places,
     get_base_currency,
+    is_zero_decimal_currency,
+    quantize_currency_amount,
     quantize_price,
     resolve_rate_override,
     snapshot_rate,
@@ -37,7 +39,18 @@ def _next_return_number(store):
     return f'RTN-{last + 1:06d}'
 
 
-def _normalize_payment_lines(payments, payment_method, amount_paid, total):
+def _invoice_amount(value, currency):
+    return quantize_currency_amount(value, currency)
+
+
+def _convert_invoice_amount(amount, base_currency, pay_currency, store, rate_override):
+    return convert_amount(
+        amount, base_currency, pay_currency, store, rate_override,
+        places=currency_amount_places(pay_currency),
+    )
+
+
+def _normalize_payment_lines(payments, payment_method, amount_paid, total, currency):
     """Build validated payment allocation rows (backend is source of truth)."""
     tender_methods = {
         SalePayment.Method.CASH,
@@ -57,7 +70,7 @@ def _normalize_payment_lines(payments, payment_method, amount_paid, total):
             if method in seen:
                 raise ValidationError('لا تكرر نفس طريقة الدفع في التقسيم.')
             seen.add(method)
-            amount = quantize_price(Decimal(str(row.get('amount', 0))))
+            amount = _invoice_amount(Decimal(str(row.get('amount', 0))), currency)
             if amount < 0:
                 raise ValidationError('مبلغ الدفع لا يمكن أن يكون سالباً.')
             if amount == 0:
@@ -68,17 +81,17 @@ def _normalize_payment_lines(payments, payment_method, amount_paid, total):
     else:
         method = payment_method or Sale.PaymentMethod.CASH
         if method == Sale.PaymentMethod.PARTIAL:
-            paid = quantize_price(amount_paid if amount_paid is not None else Decimal('0'))
+            paid = _invoice_amount(amount_paid if amount_paid is not None else Decimal('0'), currency)
             if paid > 0:
                 lines.append({'method': SalePayment.Method.CASH, 'amount': paid})
         elif method in tender_methods:
-            paid = quantize_price(amount_paid if amount_paid is not None else total)
+            paid = _invoice_amount(amount_paid if amount_paid is not None else total, currency)
             lines.append({'method': method, 'amount': paid})
         else:
             raise ValidationError('طريقة الدفع غير صالحة.')
 
     allocated = sum((x['amount'] for x in lines), Decimal('0'))
-    allocated = quantize_price(allocated)
+    allocated = _invoice_amount(allocated, currency)
     if allocated > total:
         raise ValidationError('مجموع الدفعات يتجاوز إجمالي الفاتورة.')
     return lines, allocated
@@ -88,7 +101,7 @@ def _normalize_payment_lines(payments, payment_method, amount_paid, total):
 def create_sale(store, user, items_data, customer=None, payment_method='cash',
                 discount=Decimal('0'), amount_paid=None, notes='',
                 currency=None, exchange_rate_override=None, display_exchange_rate=None,
-                client_request_id=None, payments=None):
+                client_request_id=None, payments=None, discount_pay=None):
     from products.quantity import normalize_product_qty, to_qty
 
     if client_request_id:
@@ -129,18 +142,25 @@ def create_sale(store, user, items_data, customer=None, payment_method='cash',
         line_total_base = quantize_price((unit_price_base * qty) - line_discount_base)
         subtotal += line_total_base
 
-        unit_price = convert_amount(
-            unit_price_base, base_currency, pay_currency, store, rate_override,
-            places=FOURPLACES,
-        )
-        line_discount = convert_amount(
-            line_discount_base, base_currency, pay_currency, store, rate_override,
-            places=FOURPLACES,
-        )
-        line_total = convert_amount(
-            line_total_base, base_currency, pay_currency, store, rate_override,
-            places=FOURPLACES,
-        )
+        # سعر الليرة الذي رآه الكاشير يُحفظ كما هو. التحويل من الدولار لا يعيد نفس الرقم.
+        if is_zero_decimal_currency(pay_currency) and item.get('unit_price_pay') is not None:
+            unit_price = _invoice_amount(item.get('unit_price_pay'), pay_currency)
+        else:
+            unit_price = _convert_invoice_amount(
+                unit_price_base, base_currency, pay_currency, store, rate_override,
+            )
+        if is_zero_decimal_currency(pay_currency) and item.get('discount_pay') is not None:
+            line_discount = _invoice_amount(item.get('discount_pay'), pay_currency)
+        else:
+            line_discount = _convert_invoice_amount(
+                line_discount_base, base_currency, pay_currency, store, rate_override,
+            )
+        if is_zero_decimal_currency(pay_currency):
+            line_total = _invoice_amount((unit_price * qty) - line_discount, pay_currency)
+        else:
+            line_total = _convert_invoice_amount(
+                line_total_base, base_currency, pay_currency, store, rate_override,
+            )
 
         sale_items.append({
             'product': product,
@@ -152,33 +172,48 @@ def create_sale(store, user, items_data, customer=None, payment_method='cash',
             'cost_price': product.buy_price,
             'discount': line_discount,
             'line_total': line_total,
+            'round_line': is_zero_decimal_currency(pay_currency),
         })
 
     discount_base = discount
-    discount_converted = convert_amount(
-        discount_base, base_currency, pay_currency, store, rate_override,
-        places=FOURPLACES,
-    )
     tax_amount = quantize_price((subtotal - discount_base) * tax_rate)
     total_base = quantize_price(subtotal - discount_base + tax_amount)
-    total = convert_amount(
-        total_base, base_currency, pay_currency, store, rate_override,
-        places=FOURPLACES,
-    )
-    tax_amount_converted = convert_amount(
-        tax_amount, base_currency, pay_currency, store, rate_override,
-        places=FOURPLACES,
-    )
-    subtotal_converted = convert_amount(
-        subtotal, base_currency, pay_currency, store, rate_override,
-        places=FOURPLACES,
-    )
-    total = quantize_price(total)
+
+    if is_zero_decimal_currency(pay_currency):
+        subtotal_converted = _invoice_amount(
+            sum((row['line_total'] for row in sale_items), Decimal('0')),
+            pay_currency,
+        )
+        if discount_pay is not None:
+            discount_converted = _invoice_amount(discount_pay, pay_currency)
+        else:
+            discount_converted = _convert_invoice_amount(
+                discount_base, base_currency, pay_currency, store, rate_override,
+            )
+        taxable = subtotal_converted - discount_converted
+        if taxable < 0:
+            taxable = Decimal('0')
+        tax_amount_converted = _invoice_amount(taxable * tax_rate, pay_currency)
+        total = _invoice_amount(taxable + tax_amount_converted, pay_currency)
+    else:
+        discount_converted = _convert_invoice_amount(
+            discount_base, base_currency, pay_currency, store, rate_override,
+        )
+        total = _convert_invoice_amount(
+            total_base, base_currency, pay_currency, store, rate_override,
+        )
+        tax_amount_converted = _convert_invoice_amount(
+            tax_amount, base_currency, pay_currency, store, rate_override,
+        )
+        subtotal_converted = _convert_invoice_amount(
+            subtotal, base_currency, pay_currency, store, rate_override,
+        )
+        total = quantize_price(total)
 
     payment_lines, allocated = _normalize_payment_lines(
-        payments, payment_method, amount_paid, total,
+        payments, payment_method, amount_paid, total, pay_currency,
     )
-    remaining = quantize_price(total - allocated)
+    remaining = _invoice_amount(total - allocated, pay_currency)
 
     if remaining > 0:
         if not customer:
@@ -219,7 +254,7 @@ def create_sale(store, user, items_data, customer=None, payment_method='cash',
         raise
 
     for si in sale_items:
-        SaleItem.objects.create(
+        created_item = SaleItem.objects.create(
             sale=sale,
             product=si['product'],
             product_name=si['product_name'],
@@ -231,6 +266,9 @@ def create_sale(store, user, items_data, customer=None, payment_method='cash',
             discount=si['discount'],
             line_total=si['line_total'],
         )
+        # SaleItem.save يعيد حساب السطر وقد يترك كسراً مع كمية جزئية.
+        if si.get('round_line') and created_item.line_total != si['line_total']:
+            SaleItem.objects.filter(pk=created_item.pk).update(line_total=si['line_total'])
         adjust_inventory(
             si['product'],
             -si['quantity'],
@@ -263,8 +301,12 @@ def record_sale_payment(sale, amount, user, method='cash', notes=''):
     if sale.status == Sale.Status.CANCELLED:
         raise ValidationError('لا يمكن الدفع على فاتورة ملغاة.')
 
-    amount = quantize_price(amount)
     due = sale_outstanding(sale)
+    # الفواتير القديمة قد يبقى عليها كسر. لا نقرّب الدفعة إذا كان المتبقي نفسه كسرياً.
+    if is_zero_decimal_currency(sale.currency) and due == due.to_integral_value():
+        amount = _invoice_amount(amount, sale.currency)
+    else:
+        amount = quantize_price(amount)
     if amount <= 0:
         raise ValidationError('مبلغ الدفع يجب أن يكون أكبر من صفر.')
     if amount > due:
@@ -323,11 +365,16 @@ def process_partial_return(sale, user, items_data, notes=''):
 
         unit_refund = sale_item.unit_price - (sale_item.discount / sale_item.quantity)
         line_refund = quantize_price(unit_refund * qty)
+        if is_zero_decimal_currency(sale.currency) and sale.total == sale.total.to_integral_value():
+            line_refund = _invoice_amount(line_refund, sale.currency)
         refund_subtotal += line_refund
         return_lines.append((sale_item, qty, line_refund))
 
     refund_tax = quantize_price(refund_subtotal * tax_rate)
     refund_total = quantize_price(refund_subtotal + refund_tax)
+    if is_zero_decimal_currency(sale.currency) and sale.total == sale.total.to_integral_value():
+        refund_tax = _invoice_amount(refund_tax, sale.currency)
+        refund_total = _invoice_amount(refund_subtotal + refund_tax, sale.currency)
 
     sale_return = SaleReturn.objects.create(
         store=store,

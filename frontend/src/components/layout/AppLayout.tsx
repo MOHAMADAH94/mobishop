@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
-import { canAccessRoute } from '../../lib/permissions'
+import { canAccessRoute, homePathForStore } from '../../lib/permissions'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
@@ -28,11 +28,8 @@ export function AppLayout() {
   const storeVersion = useAuthStore((s) => s.storeVersion ?? 0)
   const store = useCurrentStore()
   const location = useLocation()
-  const roleCode = store?.role?.code
-  const ownerOnly = location.pathname === '/catalog/settings' || location.pathname === '/store-app'
   const permitted = canAccessRoute(store?.role, location.pathname)
     && routeFeatureOpen(location.pathname, store)
-    && (!ownerOnly || roleCode === 'owner')
 
   useEffect(() => {
     if (!sidebarOpen) return
@@ -43,7 +40,10 @@ export function AppLayout() {
     }
   }, [sidebarOpen])
 
-  if (!permitted) return <Navigate to="/dashboard" replace />
+  if (!permitted) {
+    const home = homePathForStore(store)
+    if (home !== location.pathname) return <Navigate to={home} replace />
+  }
 
   const mobileSidebar =
     sidebarOpen &&

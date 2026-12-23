@@ -3,14 +3,14 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from catalog.features import is_catalog_feature_enabled
-from core.permissions import HasStoreAccess, IsStoreOwner
+from core.permissions import HasPermission, HasStoreAccess
 from core.store_context import ensure_store_context
 from marketplace.services import store_analytics
 
 
 class MarketplaceAnalyticsView(APIView):
-    """إحصائيات السوق العام — للمالك فقط."""
-    permission_classes = [IsAuthenticated, HasStoreAccess, IsStoreOwner]
+    """إحصائيات السوق العام — لمن لديه صلاحية المعرض."""
+    permission_classes = [IsAuthenticated, HasStoreAccess, HasPermission('catalog')]
 
     def get(self, request):
         store = ensure_store_context(request)

@@ -8,6 +8,8 @@ import { api, getErrorMessage } from '../../api/client'
 import { normalizeImei } from '../../lib/productLookup'
 import { clampQtyPrecision, quantityStep } from '../../lib/quantity'
 import { useToastStore } from '../../stores/toastStore'
+import { useCurrentStore } from '../../hooks/useCurrentStore'
+import { hasPermission } from '../../lib/permissions'
 import type { Category } from '../../types'
 
 export interface ProductFormValues {
@@ -73,6 +75,8 @@ export function ProductFormFields({
   productId,
 }: ProductFormFieldsProps) {
   const toast = useToastStore((s) => s.add)
+  const store = useCurrentStore()
+  const canLabels = hasPermission(store?.role, 'labels') && store?.label_printing_enabled !== false
   const [scanField, setScanField] = useState<'barcode' | 'imei' | null>(null)
   const [generatingBarcode, setGeneratingBarcode] = useState(false)
 
@@ -140,7 +144,7 @@ export function ProductFormFields({
           >
             <Wand2 className="h-5 w-5" />
           </Button>
-          {form.barcode.trim() && productId ? (
+          {form.barcode.trim() && productId && canLabels ? (
             <Link
               to={`/labels?ids=${productId}`}
               className="shrink-0"

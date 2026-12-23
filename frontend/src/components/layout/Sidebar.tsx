@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Package,
@@ -26,7 +26,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { canAccessRoute } from '../../lib/permissions'
+import { canAccessRoute, homePathForStore } from '../../lib/permissions'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { usePersistedSectionState } from '../../hooks/usePersistedSectionState'
@@ -56,6 +56,7 @@ const SIDEBAR_SECTION_DEFAULTS: Record<string, boolean> = {
   inventory: false,
   labels: false,
   purchases: false,
+  repairs: true,
   ops: false,
   catalog: false,
   blacklist: false,
@@ -105,10 +106,16 @@ const navSections: NavSection[] = [
     ],
   },
   {
+    id: 'repairs',
+    title: 'الصيانة والإصلاح',
+    items: [
+      { to: '/repairs', icon: Wrench, label: 'الصيانة والإصلاح' },
+    ],
+  },
+  {
     id: 'ops',
     title: 'العمليات',
     items: [
-      { to: '/repairs', icon: Wrench, label: 'الصيانة' },
       { to: '/expenses', icon: Wallet, label: 'المصاريف' },
       { to: '/cashbox', icon: Banknote, label: 'صندوق العملات' },
     ],
@@ -117,8 +124,8 @@ const navSections: NavSection[] = [
     id: 'catalog',
     title: 'المعرض',
     items: [
-      { to: '/catalog/settings', icon: Store, label: 'معرض المتجر', ownerOnly: true },
-      { to: '/store-app', icon: Smartphone, label: 'تطبيق متجرك', ownerOnly: true },
+      { to: '/catalog/settings', icon: Store, label: 'معرض المتجر' },
+      { to: '/store-app', icon: Smartphone, label: 'تطبيق متجرك' },
     ],
   },
   {
@@ -135,7 +142,7 @@ const navSections: NavSection[] = [
     id: 'admin',
     title: 'الإدارة',
     items: [
-      { to: '/team', icon: UserCog, label: 'الفريق' },
+      { to: '/team', icon: UserCog, label: 'الفريق', ownerOnly: true },
       { to: '/settings', icon: Settings, label: 'الإعدادات' },
     ],
   },
@@ -164,6 +171,7 @@ function pathMatchesItem(pathname: string, to: string) {
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const store = useCurrentStore()
   const location = useLocation()
+  const navigate = useNavigate()
   const { stores, currentStoreId, setCurrentStore } = useAuthStore()
   const toast = useToastStore((s) => s.add)
   const sectionDefaults = useMemo(() => SIDEBAR_SECTION_DEFAULTS, [])
@@ -172,8 +180,11 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const handleStoreChange = (id: number) => {
     if (id === currentStoreId) return
     setCurrentStore(id)
-    const name = stores.find((s) => s.id === id)?.name
-    toast(name ? `تم التبديل إلى ${name}` : 'تم تبديل المتجر', 'success')
+    const nextStore = stores.find((s) => s.id === id)
+    toast(nextStore ? `تم التبديل إلى ${nextStore.name}` : 'تم تبديل المتجر', 'success')
+    if (nextStore && !canAccessRoute(nextStore.role, location.pathname)) {
+      navigate(homePathForStore(nextStore), { replace: true })
+    }
     onNavigate?.()
   }
 

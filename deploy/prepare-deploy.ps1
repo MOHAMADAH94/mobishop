@@ -52,6 +52,9 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
+Activation: after setting a password, the previous browser session is closed and the employee is signed in
+Sidebar: repairs are their own section
+This update is frontend-only; no new migrations
 POS: price and discount entered in the payment currency, converted to base before save
 Arabic/Persian digits accepted in number fields
 Receipt PDF height fits content; sales page keeps A4 and adds a receipt download
@@ -59,9 +62,19 @@ Offline POS sale prints a local receipt without creating a second invoice
 Sidebar hides disabled features; unauthorized routes redirect
 Display currency for products, labels, and public shop (stored prices unchanged)
 Cashbox: partial purchase cash, later supplier cash payment, and cash refunds
-NEW MIGRATIONS (required):
+SYP/LBP/IQD invoices and payments are stored as whole units; POS keeps the typed price
+Employees: owner-issued one-time activation link; employee sets their own password
+Login redirects to the first page allowed for the role
+Repairs: printable receipt, compact two-column cards, statistics filters, stage dropdown
+Permissions: separate labels, cashbox, blacklist, compat, catalog, and store app permissions
+Team: owner can temporarily disable or remove an employee; team management is owner-only
+Suspended or removed employees see a message instead of the create-store page
+NO NEW MIGRATIONS in this update.
+Previous migrations already included:
   stores 0020_storesettings_display_currency
-Run: python manage.py migrate --noinput
+  stores 0021_module_permissions
+  users 0002_accountactivation
+Upload frontend-full.zip into ~/public_html.
 
 === Modules ===
 Core: POS, products, inventory, customers, suppliers, purchases, repairs, expenses, multi-currency, roles, cashbox
@@ -129,7 +142,7 @@ JS bundle: $jsName
 Extract directly into public_html (index.html at root)
 "@ | Out-File -Encoding utf8 "$frontendTemp\BUILD_INFO.txt"
 
-Compress-Archive -Path "$frontendTemp\*" -DestinationPath "$deployDir\frontend-full.zip" -Force
+Compress-FolderContents -SourceDir $frontendTemp -ZipPath "$deployDir\frontend-full.zip"
 Start-Sleep -Milliseconds 500
 Remove-Item $frontendTemp -Recurse -Force -ErrorAction SilentlyContinue
 

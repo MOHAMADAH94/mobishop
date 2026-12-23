@@ -9,6 +9,8 @@ import { Card } from '../../components/ui/Card'
 import { useAuthStore } from '../../stores/authStore'
 import { useThemeStore } from '../../stores/themeStore'
 import { useToastStore } from '../../stores/toastStore'
+import { homePathForStore } from '../../lib/permissions'
+import { blockedAccountAccess } from '../AccountBlockedPage'
 import type { Store, User } from '../../types'
 
 export function LoginPage() {
@@ -20,7 +22,7 @@ export function LoginPage() {
   const { theme, toggle } = useThemeStore()
   const toast = useToastStore((s) => s.add)
   const [loading, setLoading] = useState(false)
-  const [form, setForm] = useState({ username: '', password: '' })
+  const [form, setForm] = useState({ username: searchParams.get('username') || '', password: '' })
   const [formError, setFormError] = useState('')
 
   const loadStores = async () => {
@@ -28,10 +30,14 @@ export function LoginPage() {
     const list = Array.isArray(data) ? data : data.results ?? []
     setStores(list)
     if (list.length === 0) {
-      navigate('/create-store')
-    } else {
-      navigate('/dashboard')
+      const access = await blockedAccountAccess()
+      navigate(access ? '/' : '/create-store')
+      return access
     }
+    const currentId = useAuthStore.getState().currentStoreId
+    const store = list.find((s) => s.id === currentId) ?? list[0]
+    navigate(homePathForStore(store))
+    return ''
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,8 +53,8 @@ export function LoginPage() {
         headers: { Authorization: `Bearer ${access}` },
       })
       setAuth(user, access, refresh)
-      await loadStores()
-      toast('تم تسجيل الدخول بنجاح', 'success')
+      const blocked = await loadStores()
+      if (!blocked) toast('تم تسجيل الدخول بنجاح', 'success')
     } catch (err) {
       const msg = getErrorMessage(err)
       setFormError(msg)

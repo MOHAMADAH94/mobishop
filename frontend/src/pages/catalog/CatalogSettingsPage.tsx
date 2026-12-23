@@ -10,6 +10,7 @@ import { LocationMapPicker } from '../../components/catalog/LocationMapPicker'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { useToastStore } from '../../stores/toastStore'
+import { hasPermission } from '../../lib/permissions'
 import type { CatalogHomeLayout, MarketplaceAnalytics, StoreCatalogProfile } from '../../types'
 
 export function CatalogSettingsPage() {
@@ -26,7 +27,7 @@ export function CatalogSettingsPage() {
   const [analytics, setAnalytics] = useState<MarketplaceAnalytics | null>(null)
 
   const catalogEnabled = Boolean(store?.catalog_enabled)
-  const isOwner = store?.role?.code === 'owner'
+  const isOwner = hasPermission(store?.role, 'catalog')
   const storeId = store?.id
 
   useEffect(() => {
@@ -89,7 +90,7 @@ export function CatalogSettingsPage() {
   if (!isOwner) {
     return (
       <p className="py-16 text-center text-[var(--text-muted)]">
-        إعدادات المعرض متاحة لمالك المتجر فقط.
+        إعدادات المعرض متاحة لمن يملك صلاحية معرض المتجر.
       </p>
     )
   }

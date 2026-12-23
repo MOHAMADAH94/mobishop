@@ -47,6 +47,22 @@ class RepairOrderViewSet(StoreOwnerMixin, viewsets.ModelViewSet):
             status=code,
         )
 
+    @action(detail=True, methods=['get'])
+    def pdf(self, request, pk=None):
+        from repairs.pdf import repair_pdf_response
+
+        order = self.get_object()
+        paper = (request.query_params.get('paper') or 'receipt').strip().lower()
+        if paper not in ('a4', 'receipt'):
+            paper = 'receipt'
+        try:
+            return repair_pdf_response(order, paper=paper)
+        except Exception as exc:
+            return Response(
+                {'detail': f'تعذر إنشاء إيصال الصيانة: {exc}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
     @action(detail=True, methods=['post'], url_path='record-payment')
     def record_payment(self, request, pk=None):
         order = self.get_object()

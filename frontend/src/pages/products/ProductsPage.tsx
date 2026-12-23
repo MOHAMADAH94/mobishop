@@ -41,6 +41,7 @@ export function ProductsPage() {
   const { formatDisplay, display, base } = useDisplayCurrency()
   const storeVersion = useStoreVersion()
   const canManage = hasPermission(store?.role, 'products')
+  const canLabels = hasPermission(store?.role, 'labels') && store?.label_printing_enabled !== false
   const toast = useToastStore((s) => s.add)
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
@@ -270,6 +271,7 @@ export function ProductsPage() {
         </div>
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
+            {canLabels && (
             <Link to={barcodePrintHref}>
               <Button variant="secondary">
                 <Printer className="h-4 w-4" />
@@ -277,6 +279,7 @@ export function ProductsPage() {
                 {selected.length > 0 ? ` (${selected.length})` : ''}
               </Button>
             </Link>
+            )}
             <Link to="/products/new">
               <Button>
                 <Plus className="h-4 w-4" />
@@ -362,12 +365,14 @@ export function ProductsPage() {
         {canManage && selected.length > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--primary)]/25 bg-[var(--primary)]/5 p-3">
             <span className="text-sm font-medium">تم تحديد {selected.length}</span>
+            {canLabels && (
             <Link to={barcodePrintHref}>
               <Button size="sm" variant="secondary">
                 <Printer className="h-4 w-4" />
                 طباعة باركود
               </Button>
             </Link>
+            )}
             {catalogEnabled && (
               <>
                 <Button size="sm" variant="secondary" disabled={bulkLoading} onClick={() => requestBulk('publish_catalog')}>
@@ -531,7 +536,7 @@ export function ProductsPage() {
                                 >
                                   <Wand2 className="h-4 w-4" />
                                 </Button>
-                              ) : (
+                              ) : canLabels ? (
                                 <Link
                                   to={`/labels?ids=${p.id}`}
                                   className="inline-flex"
@@ -541,7 +546,7 @@ export function ProductsPage() {
                                     <Printer className="h-4 w-4" />
                                   </Button>
                                 </Link>
-                              )}
+                              ) : null}
                               <Link to={`/products/${p.id}/edit`} className="px-1 text-[var(--primary)] hover:underline">
                                 تعديل
                               </Link>

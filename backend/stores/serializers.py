@@ -148,6 +148,10 @@ class StoreCreateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 'حسابك مرتبط بمتجر بالفعل. لإضافة فرع إضافي تواصل مع الإدارة.'
             )
+        if StoreMembership.objects.filter(user=user).exists() or not user.is_active:
+            raise serializers.ValidationError(
+                'تم تعطيل هذا الحساب. تواصل مع مالك المتجر.'
+            )
         return attrs
 
     def create(self, validated_data):
@@ -209,17 +213,37 @@ class StoreMembershipSerializer(serializers.ModelSerializer):
             'username': obj.user.username,
             'full_name': obj.user.get_full_name() or obj.user.username,
             'email': obj.user.email,
+            'needs_activation': not obj.user.has_usable_password(),
         }
 
 
 class EmployeeInviteSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    email = serializers.EmailField(required=False, allow_blank=True)
+    username = serializers.CharField(max_length=150, required=False, allow_blank=True)
     role_id = serializers.IntegerField()
     first_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
     last_name = serializers.CharField(max_length=150, required=False, allow_blank=True)
 
     def validate_email(self, value):
-        return value.lower()
+        return (value or '').strip().lower()
+
+    def validate_username(self, value):
+        from django.contrib.auth.validators import UnicodeUsernameValidator
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        value = (value or '').strip()
+        if not value:
+            return value
+        try:
+            UnicodeUsernameValidator()(value)
+        except DjangoValidationError:
+            raise serializers.ValidationError('اسم المستخدم يقبل حروفاً وأرقاماً و @ . + - _ فقط.')
+        return value
+
+    def validate(self, attrs):
+        if not attrs.get('email') and not attrs.get('username'):
+            raise serializers.ValidationError('أدخل اسم المستخدم أو البريد.')
+        return attrs
 
 
 class StoreCurrencyItemSerializer(serializers.Serializer):

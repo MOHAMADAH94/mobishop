@@ -16,9 +16,11 @@ from purchases.supplier_account import (
     purchase_outstanding,
 )
 from stores.currency_service import (
-    FOURPLACES,
     convert_amount,
+    currency_amount_places,
     get_base_currency,
+    is_zero_decimal_currency,
+    quantize_currency_amount,
     quantize_price,
     snapshot_rate,
     validate_transaction_currency,
@@ -67,14 +69,18 @@ def create_purchase(store, user, items_data, supplier=None, payment_method='cash
         line_total_base = quantize_price(unit_cost_base * qty)
         subtotal += line_total_base
 
+        pay_places = currency_amount_places(pay_currency)
         unit_cost = convert_amount(
             unit_cost_base, base_currency, pay_currency, store, exchange_rate_override,
-            places=FOURPLACES,
+            places=pay_places,
         )
-        line_total = convert_amount(
-            line_total_base, base_currency, pay_currency, store, exchange_rate_override,
-            places=FOURPLACES,
-        )
+        if is_zero_decimal_currency(pay_currency):
+            line_total = quantize_currency_amount(unit_cost * qty, pay_currency)
+        else:
+            line_total = convert_amount(
+                line_total_base, base_currency, pay_currency, store, exchange_rate_override,
+                places=pay_places,
+            )
 
         purchase_items.append({
             'product': product,
@@ -87,27 +93,46 @@ def create_purchase(store, user, items_data, supplier=None, payment_method='cash
         })
 
     discount_base = quantize_price(discount)
-    discount_converted = convert_amount(
-        discount_base, base_currency, pay_currency, store, exchange_rate_override,
-        places=FOURPLACES,
-    )
+    pay_places = currency_amount_places(pay_currency)
     tax_amount = quantize_price((subtotal - discount_base) * tax_rate)
     total_base = quantize_price(subtotal - discount_base + tax_amount)
-    total = convert_amount(
-        total_base, base_currency, pay_currency, store, exchange_rate_override,
-        places=FOURPLACES,
-    )
-    tax_amount_converted = convert_amount(
-        tax_amount, base_currency, pay_currency, store, exchange_rate_override,
-        places=FOURPLACES,
-    )
-    subtotal_converted = convert_amount(
-        subtotal, base_currency, pay_currency, store, exchange_rate_override,
-        places=FOURPLACES,
-    )
+
+    if is_zero_decimal_currency(pay_currency):
+        subtotal_converted = quantize_currency_amount(
+            sum((row['line_total'] for row in purchase_items), Decimal('0')),
+            pay_currency,
+        )
+        discount_converted = convert_amount(
+            discount_base, base_currency, pay_currency, store, exchange_rate_override,
+            places=pay_places,
+        )
+        taxable = subtotal_converted - discount_converted
+        if taxable < 0:
+            taxable = Decimal('0')
+        tax_amount_converted = quantize_currency_amount(taxable * tax_rate, pay_currency)
+        total = quantize_currency_amount(taxable + tax_amount_converted, pay_currency)
+    else:
+        discount_converted = convert_amount(
+            discount_base, base_currency, pay_currency, store, exchange_rate_override,
+            places=pay_places,
+        )
+        total = convert_amount(
+            total_base, base_currency, pay_currency, store, exchange_rate_override,
+            places=pay_places,
+        )
+        tax_amount_converted = convert_amount(
+            tax_amount, base_currency, pay_currency, store, exchange_rate_override,
+            places=pay_places,
+        )
+        subtotal_converted = convert_amount(
+            subtotal, base_currency, pay_currency, store, exchange_rate_override,
+            places=pay_places,
+        )
 
     if amount_paid is None:
         amount_paid = total
+    elif is_zero_decimal_currency(pay_currency):
+        amount_paid = quantize_currency_amount(amount_paid, pay_currency)
     else:
         amount_paid = quantize_price(amount_paid)
 
@@ -144,7 +169,7 @@ def create_purchase(store, user, items_data, supplier=None, payment_method='cash
         raise
 
     for pi in purchase_items:
-        PurchaseItem.objects.create(
+        created_item = PurchaseItem.objects.create(
             purchase=purchase,
             product=pi['product'],
             product_name=pi['product_name'],
@@ -153,6 +178,8 @@ def create_purchase(store, user, items_data, supplier=None, payment_method='cash
             unit_cost=pi['unit_cost'],
             line_total=pi['line_total'],
         )
+        if is_zero_decimal_currency(pay_currency) and created_item.line_total != pi['line_total']:
+            PurchaseItem.objects.filter(pk=created_item.pk).update(line_total=pi['line_total'])
         product = pi['product']
         product.buy_price = pi['unit_cost_base']
         product.save(update_fields=['buy_price', 'updated_at'])

@@ -35,6 +35,9 @@ import { StoreAppPage } from './pages/storeApp/StoreAppPage'
 import { BlacklistPage } from './pages/blacklist/BlacklistPage'
 import { PartsCompatibilityPage } from './pages/compat/PartsCompatibilityPage'
 import { LabelPrintCenterPage } from './pages/labels/LabelPrintCenterPage'
+import { NoAccessPage } from './pages/NoAccessPage'
+import { ActivateAccountPage } from './pages/auth/ActivateAccountPage'
+import { HomeRedirect } from './components/HomeRedirect'
 import { PublicShopPage } from './pages/catalog/public/PublicShopPage'
 import { PublicAllProductsPage } from './pages/catalog/public/PublicAllProductsPage'
 import { PublicCategoryPage } from './pages/catalog/public/PublicCategoryPage'
@@ -46,6 +49,7 @@ import { MarketplaceProductsPage } from './pages/marketplace/MarketplaceProducts
 import { MarketplaceOffersPage } from './pages/marketplace/MarketplaceOffersPage'
 import { MarketplaceProductPage } from './pages/marketplace/MarketplaceProductPage'
 import { extractList } from './lib/apiHelpers'
+import { AccountBlockedPage, blockedAccountAccess } from './pages/AccountBlockedPage'
 import type { Store } from './types'
 
 function StoreGuard({ children }: { children: React.ReactNode }) {
@@ -53,6 +57,7 @@ function StoreGuard({ children }: { children: React.ReactNode }) {
   const stores = useAuthStore((s) => s.stores)
   const setStores = useAuthStore((s) => s.setStores)
   const [ready, setReady] = useState(false)
+  const [blocked, setBlocked] = useState<'' | 'suspended' | 'removed'>('')
 
   useEffect(() => {
     if (!accessToken) return
@@ -60,8 +65,11 @@ function StoreGuard({ children }: { children: React.ReactNode }) {
     const loadStores = () => {
       api
         .get<Store[] | { results: Store[] }>('/stores/')
-        .then(({ data }) => {
-          setStores(extractList(data))
+        .then(async ({ data }) => {
+          const list = extractList(data)
+          setStores(list)
+          if (list.length === 0) setBlocked(await blockedAccountAccess())
+          else setBlocked('')
         })
         .finally(() => setReady(true))
     }
@@ -84,6 +92,7 @@ function StoreGuard({ children }: { children: React.ReactNode }) {
     )
   }
 
+  if (stores.length === 0 && blocked) return <AccountBlockedPage kind={blocked} />
   if (stores.length === 0) return <Navigate to="/create-store" replace />
   return <>{children}</>
 }
@@ -108,7 +117,8 @@ export default function App() {
               </StoreGuard>
             }
           >
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/no-access" element={<NoAccessPage />} />
+          <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/smart-business" element={<SmartBusinessLayout />}>
               <Route index element={<SmartBusinessIndexRedirect />} />
               <Route path="decision-center" element={<DecisionCenterPage />} />
@@ -152,8 +162,9 @@ export default function App() {
         <Route path="/shop/:slug/category/:categorySlug" element={<PublicCategoryPage />} />
         <Route path="/shop/:slug/product/:productId" element={<PublicProductPage />} />
         <Route path="/shop/:slug/offers" element={<PublicOffersPage />} />
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/activate/:token" element={<ActivateAccountPage />} />
+        <Route path="/" element={<HomeRedirect />} />
+        <Route path="*" element={<HomeRedirect />} />
       </Routes>
     </BrowserRouter>
   )

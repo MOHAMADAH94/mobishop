@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from catalog.features import get_catalog_profile
 from core.mixins import StoreQuerysetMixin
-from core.permissions import HasStoreAccess, IsStoreOwner
+from core.permissions import HasPermission, HasStoreAccess
 from store_app.builder import enqueue_build
 from store_app.features import is_store_app_feature_enabled
 from store_app.models import StoreAppBuild
@@ -19,7 +19,7 @@ from store_app.services import can_generate_for_store, resolve_store_url
 
 
 class StoreAppStatusView(StoreQuerysetMixin, APIView):
-    permission_classes = [HasStoreAccess, IsStoreOwner]
+    permission_classes = [HasStoreAccess, HasPermission('store_app')]
 
     def get(self, request):
         store = self.get_store()
@@ -47,7 +47,7 @@ class StoreAppStatusView(StoreQuerysetMixin, APIView):
 
 
 class StoreAppBuildListCreateView(StoreQuerysetMixin, generics.ListCreateAPIView):
-    permission_classes = [HasStoreAccess, IsStoreOwner]
+    permission_classes = [HasStoreAccess, HasPermission('store_app')]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
@@ -73,7 +73,7 @@ class StoreAppBuildListCreateView(StoreQuerysetMixin, generics.ListCreateAPIView
 
 
 class StoreAppBuildDetailView(StoreQuerysetMixin, generics.RetrieveAPIView):
-    permission_classes = [HasStoreAccess, IsStoreOwner]
+    permission_classes = [HasStoreAccess, HasPermission('store_app')]
     serializer_class = StoreAppBuildSerializer
 
     def get_queryset(self):
@@ -81,7 +81,7 @@ class StoreAppBuildDetailView(StoreQuerysetMixin, generics.RetrieveAPIView):
 
 
 class StoreAppBuildDownloadView(StoreQuerysetMixin, APIView):
-    permission_classes = [HasStoreAccess, IsStoreOwner]
+    permission_classes = [HasStoreAccess, HasPermission('store_app')]
 
     def get(self, request, pk):
         store = self.get_store()
@@ -102,7 +102,7 @@ class StoreAppBuildDownloadView(StoreQuerysetMixin, APIView):
 
 
 class StoreAppBuildRetryView(StoreQuerysetMixin, APIView):
-    permission_classes = [HasStoreAccess, IsStoreOwner]
+    permission_classes = [HasStoreAccess, HasPermission('store_app')]
 
     def post(self, request, pk):
         store = self.get_store()

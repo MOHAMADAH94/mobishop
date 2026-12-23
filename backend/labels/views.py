@@ -32,7 +32,7 @@ def _require_labels(store):
 
 
 class LabelsFeatureMixin(StoreQuerysetMixin):
-    permission_classes = [HasStoreAccess, HasPermission('products', 'products_read')]
+    permission_classes = [HasStoreAccess, HasPermission('labels')]
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
@@ -46,7 +46,7 @@ class LabelTemplateListCreateView(LabelsFeatureMixin, generics.ListCreateAPIView
 
     def get_permissions(self):
         if self.request.method == 'POST':
-            return [IsAuthenticated(), HasStoreAccess(), HasPermission('products')()]
+            return [IsAuthenticated(), HasStoreAccess(), HasPermission('labels')()]
         return super().get_permissions()
 
     def get_queryset(self):
@@ -61,7 +61,7 @@ class LabelTemplateDetailView(LabelsFeatureMixin, generics.RetrieveUpdateDestroy
 
     def get_permissions(self):
         if self.request.method in ('PUT', 'PATCH', 'DELETE'):
-            return [IsAuthenticated(), HasStoreAccess(), HasPermission('products')()]
+            return [IsAuthenticated(), HasStoreAccess(), HasPermission('labels')()]
         return super().get_permissions()
 
     def get_queryset(self):
@@ -81,7 +81,7 @@ class LabelSettingsView(LabelsFeatureMixin, generics.RetrieveUpdateAPIView):
 
     def get_permissions(self):
         if self.request.method in ('PUT', 'PATCH'):
-            return [IsAuthenticated(), HasStoreAccess(), HasPermission('products')()]
+            return [IsAuthenticated(), HasStoreAccess(), HasPermission('labels')()]
         return super().get_permissions()
 
     def get_object(self):
@@ -140,7 +140,7 @@ class LabelBatchPreviewView(LabelsFeatureMixin, APIView):
 
 
 class LabelBatchPdfView(LabelsFeatureMixin, APIView):
-    permission_classes = [HasStoreAccess, HasPermission('products', 'products_read')]
+    permission_classes = [HasStoreAccess, HasPermission('labels')]
 
     def post(self, request):
         ser = LabelBatchRequestSerializer(data=request.data)

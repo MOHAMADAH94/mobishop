@@ -17,10 +17,12 @@ import {
   rateQuoteLabel,
   parsePrice,
   priceInputValue,
+  roundCurrencyAmount,
   roundMoney,
   roundPrice,
   usesCurrencyToBaseQuote,
   resolveCurrency,
+  currencyFractionDigits,
 } from '../../lib/currencies'
 import { lookupProductByCode } from '../../lib/productLookup'
 import { extractList } from '../../lib/apiHelpers'
@@ -53,6 +55,8 @@ interface CartItem {
   product: Product
   quantity: number
   unit_price: number
+  /** سعر الوحدة بعملة الدفع، محفوظ كما رآه الكاشير حتى لا يضيع عند التحويل. */
+  unit_price_pay?: number
 }
 
 interface PaymentLine {
@@ -263,6 +267,16 @@ export function POSPage() {
             productAllowsFractional(normalized) ? productPrecision(normalized) : 0,
           ),
           unit_price: parsePrice(normalized.sell_price),
+          unit_price_pay: paymentCurrency === baseCurrency
+            ? undefined
+            : convertAmount(
+                parsePrice(normalized.sell_price),
+                baseCurrency,
+                paymentCurrency,
+                baseCurrency,
+                effectiveRates,
+                4,
+              ),
         },
       ]
     })
@@ -448,19 +462,24 @@ export function POSPage() {
     setPriceDrafts((drafts) => ({ ...drafts, [productId]: text }))
     if (text.trim() === '') {
       setCart((c) =>
-        c.map((x) => (x.product.id === productId ? { ...x, unit_price: 0 } : x)),
+        c.map((x) => (x.product.id === productId ? { ...x, unit_price: 0, unit_price_pay: 0 } : x)),
       )
       return
     }
     const num = parseLooseNumber(text)
     if (Number.isNaN(num) || num < 0) return
+    const payPrice = roundCurrencyAmount(num, paymentCurrency)
     const basePrice = paymentCurrency === baseCurrency
-      ? roundPrice(num)
-      : convertAmount(num, paymentCurrency, baseCurrency, baseCurrency, effectiveRates, 4)
+      ? roundPrice(payPrice)
+      : convertAmount(payPrice, paymentCurrency, baseCurrency, baseCurrency, effectiveRates, 4)
     setCart((c) =>
       c.map((x) =>
         x.product.id === productId
-          ? { ...x, unit_price: roundPrice(basePrice) }
+          ? {
+              ...x,
+              unit_price: roundPrice(basePrice),
+              unit_price_pay: paymentCurrency === baseCurrency ? undefined : payPrice,
+            }
           : x,
       ),
     )
@@ -486,17 +505,28 @@ export function POSPage() {
   const toPayment = (amount: number) =>
     convertAmount(amount, baseCurrency, paymentCurrency, baseCurrency, effectiveRates, 4)
 
+  const payDigits = currencyFractionDigits(paymentCurrency)
+  const zeroDecimalPay = payDigits === 0
+  const roundPay = (value: number) => roundCurrencyAmount(value, paymentCurrency)
+  const linePayPrice = (item: CartItem) => {
+    if (paymentCurrency === baseCurrency) return roundPay(item.unit_price)
+    if (item.unit_price_pay != null) return roundPay(item.unit_price_pay)
+    return toPayment(item.unit_price)
+  }
+
   /** مبلغ سطر السلة: يحافظ على دقة سعر الوحدة (حتى 4) قبل تقريب المدفوعات. */
-  const formatLineAmount = (amountBase: number) =>
+  const formatLineAmount = (item: CartItem) =>
     formatMoney(
-      convertAmount(
-        amountBase,
-        baseCurrency,
-        paymentCurrency,
-        baseCurrency,
-        effectiveRates,
-        4,
-      ),
+      zeroDecimalPay
+        ? roundPay(linePayPrice(item) * Number(item.quantity))
+        : convertAmount(
+            item.unit_price * Number(item.quantity),
+            baseCurrency,
+            paymentCurrency,
+            baseCurrency,
+            effectiveRates,
+            4,
+          ),
       paymentCurrency,
     )
 
@@ -507,10 +537,16 @@ export function POSPage() {
     : convertAmount(discountEntered, paymentCurrency, baseCurrency, baseCurrency, effectiveRates, 4)
   const taxBase = (subtotalBase - discountNum) * (taxRate / 100)
   const totalBase = subtotalBase - discountNum + taxBase
-  const subtotal = toPayment(subtotalBase)
-  const tax = toPayment(taxBase)
-  const total = toPayment(totalBase)
-  const discountDisplay = toPayment(discountNum)
+  const subtotal = zeroDecimalPay
+    ? roundPay(cart.reduce((s, c) => s + linePayPrice(c) * Number(c.quantity), 0))
+    : toPayment(subtotalBase)
+  const discountDisplay = zeroDecimalPay ? roundPay(discountEntered) : toPayment(discountNum)
+  const tax = zeroDecimalPay
+    ? roundPay(Math.max(0, subtotal - discountDisplay) * (taxRate / 100))
+    : toPayment(taxBase)
+  const total = zeroDecimalPay
+    ? roundPay(Math.max(0, subtotal - discountDisplay) + tax)
+    : toPayment(totalBase)
   const selectedCustomer = customers.find((c) => String(c.id) === customerId)
 
   const usedMethods = new Set(paymentLines.map((l) => l.method))
@@ -518,12 +554,12 @@ export function POSPage() {
   const paidSum = (() => {
     const explicit = paymentLines.reduce((s, l) => s + (parseLooseNumber(l.amount) || 0), 0)
     if (paymentLines.length === 1 && paymentLines[0].amount.trim() === '') {
-      return allowCredit ? 0 : roundPrice(total)
+      return allowCredit ? 0 : roundPay(total)
     }
-    return roundPrice(explicit)
+    return roundPay(explicit)
   })()
 
-  const remainingDue = roundPrice(Math.max(0, total - paidSum))
+  const remainingDue = roundPay(Math.max(0, total - paidSum))
   const hasCredit = allowCredit && remainingDue > 0.00005
 
   const setLineMethod = (index: number, method: SalePaymentMethod) => {
@@ -552,24 +588,24 @@ export function POSPage() {
       (s, l, i) => (i === index ? s : s + (parseLooseNumber(l.amount) || 0)),
       0,
     )
-    const fill = roundPrice(Math.max(0, total - others))
-    setLineAmount(index, priceInputValue(fill))
+    const fill = roundPay(Math.max(0, total - others))
+    setLineAmount(index, priceInputValue(fill, payDigits))
   }
 
   const buildPaymentsPayload = () => {
     if (paymentLines.length === 1 && paymentLines[0].amount.trim() === '' && !allowCredit) {
-      return [{ method: paymentLines[0].method, amount: roundPrice(total) }]
+      return [{ method: paymentLines[0].method, amount: roundPay(total) }]
     }
     return paymentLines
-      .map((l) => ({ method: l.method, amount: roundPrice(parseLooseNumber(l.amount) || 0) }))
+      .map((l) => ({ method: l.method, amount: roundPay(parseLooseNumber(l.amount) || 0) }))
       .filter((l) => l.amount > 0)
   }
 
   const checkout = async () => {
     if (cart.length === 0) return
     const payments = buildPaymentsPayload()
-    const allocated = roundPrice(payments.reduce((s, p) => s + p.amount, 0))
-    const remaining = roundPrice(Math.max(0, total - allocated))
+    const allocated = roundPay(payments.reduce((s, p) => s + p.amount, 0))
+    const remaining = roundPay(Math.max(0, total - allocated))
 
     if (remaining > 0.00005 && !allowCredit) {
       toast('المبلغ المدفوع أقل من الإجمالي — فعّل الآجل أو أكمل الدفع', 'error')
@@ -611,7 +647,13 @@ export function POSPage() {
         product_id: c.product.id,
         quantity: c.quantity,
         unit_price: roundPrice(c.unit_price),
+        ...(paymentCurrency !== baseCurrency && zeroDecimalPay
+          ? { unit_price_pay: linePayPrice(c) }
+          : {}),
       })),
+      ...(paymentCurrency !== baseCurrency && zeroDecimalPay
+        ? { discount_pay: discountDisplay }
+        : {}),
       ...(paymentCurrency !== baseCurrency
         ? (() => {
             const display = roundMoney(
@@ -630,8 +672,13 @@ export function POSPage() {
       lines: cart.map((item) => ({
         name: item.product.name,
         quantity: String(item.quantity),
-        unitPrice: formatMoney(toPayment(item.unit_price), paymentCurrency),
-        lineTotal: formatMoney(toPayment(item.unit_price * item.quantity), paymentCurrency),
+        unitPrice: formatMoney(linePayPrice(item), paymentCurrency),
+        lineTotal: formatMoney(
+          zeroDecimalPay
+            ? roundPay(linePayPrice(item) * Number(item.quantity))
+            : toPayment(item.unit_price * item.quantity),
+          paymentCurrency,
+        ),
       })),
       subtotal: formatMoney(subtotal, paymentCurrency),
       discount: formatMoney(discountDisplay, paymentCurrency),
@@ -808,7 +855,7 @@ export function POSPage() {
                                 type="text"
                                 inputMode="decimal"
                                 dir="ltr"
-                                value={priceDrafts[item.product.id] ?? priceInputValue(toPayment(item.unit_price))}
+                                value={priceDrafts[item.product.id] ?? priceInputValue(linePayPrice(item), payDigits)}
                                 onChange={(e) => updateCartPrice(item.product.id, e.target.value)}
                                 onBlur={() => setPriceDrafts((drafts) => {
                                   const next = { ...drafts }
@@ -820,7 +867,7 @@ export function POSPage() {
                               />
                             </label>
                             <span className="text-[var(--text-muted)]">
-                              = {formatLineAmount(item.unit_price * Number(item.quantity))}
+                              = {formatLineAmount(item)}
                             </span>
                           </div>
                           {paymentCurrency !== baseCurrency && (
@@ -942,6 +989,7 @@ export function POSPage() {
                   setPaymentCurrency(next)
                   setExchangeRateOverride('')
                   setPriceDrafts({})
+                  setCart((items) => items.map((item) => ({ ...item, unit_price_pay: undefined })))
                 }}
                 className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2"
               >
@@ -958,7 +1006,11 @@ export function POSPage() {
                   step="0.000001"
                   min="0"
                   value={exchangeRateOverride || defaultDisplayRate(paymentCurrency)}
-                  onChange={(e) => setExchangeRateOverride(e.target.value)}
+                  onChange={(e) => {
+                    setExchangeRateOverride(e.target.value)
+                    setCart((items) => items.map((item) => ({ ...item, unit_price_pay: undefined })))
+                    setPriceDrafts({})
+                  }}
                 />
                 <p className="text-xs text-[var(--text-muted)]">اتركه حسب الإعدادات أو عدّله لهذه الفاتورة</p>
               </>

@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { resolveCurrency, DEFAULT_CURRENCY } from './currencies'
+import { resolveCurrency, DEFAULT_CURRENCY, isZeroDecimalCurrency } from './currencies'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
@@ -20,11 +20,12 @@ export function formatNumber(value: string | number, decimals = 0) {
 export function formatMoney(value: string | number, currency = DEFAULT_CURRENCY) {
   const num = typeof value === 'string' ? parseFloat(value) : value
   const code = resolveCurrency(currency)
+  const whole = isZeroDecimalCurrency(code)
   // إجماليات/مدفوعات تظهر منزلتين؛ أسعار البيع قد تصل إلى 4 منازل عند الحاجة
   const opts: Intl.NumberFormatOptions = {
     style: 'currency',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 4,
     numberingSystem: 'latn',
   }
   try {

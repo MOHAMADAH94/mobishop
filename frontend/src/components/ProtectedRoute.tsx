@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom'
+import { HomeRedirect } from './HomeRedirect'
 import { useAuthStore } from '../stores/authStore'
 
 export function ProtectedRoute() {
@@ -9,6 +10,6 @@ export function ProtectedRoute() {
 
 export function GuestRoute() {
   const accessToken = useAuthStore((s) => s.accessToken)
-  if (accessToken) return <Navigate to="/dashboard" replace />
+  if (accessToken) return <HomeRedirect />
   return <Outlet />
 }

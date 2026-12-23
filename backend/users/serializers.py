@@ -4,11 +4,31 @@ from rest_framework import serializers
 User = get_user_model()
 
 
+def account_access_state(user):
+    from stores.models import Store, StoreMembership
+
+    if user.is_superuser or Store.objects.filter(owner=user).exists():
+        return ''
+    memberships = StoreMembership.objects.filter(user=user)
+    if memberships.filter(is_active=True).exists():
+        return ''
+    if memberships.exists():
+        return 'suspended'
+    if not user.is_active:
+        return 'removed'
+    return ''
+
+
 class UserSerializer(serializers.ModelSerializer):
+    account_access = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'phone')
-        read_only_fields = ('id',)
+        fields = ('id', 'username', 'email', 'first_name', 'last_name', 'phone', 'account_access')
+        read_only_fields = ('id', 'account_access')
+
+    def get_account_access(self, obj):
+        return account_access_state(obj)
 
 
 class RegisterSerializer(serializers.ModelSerializer):

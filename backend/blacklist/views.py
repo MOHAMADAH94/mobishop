@@ -7,7 +7,7 @@ from blacklist.features import is_blacklist_feature_enabled
 from blacklist.models import BlacklistedDevice
 from blacklist.serializers import BlacklistedDeviceSerializer, BlacklistSearchSerializer
 from core.mixins import StoreQuerysetMixin
-from core.permissions import HasStoreAccess
+from core.permissions import HasPermission, HasStoreAccess
 
 
 def _require_blacklist(store):
@@ -19,7 +19,7 @@ def _require_blacklist(store):
 
 
 class BlacklistFeatureMixin(StoreQuerysetMixin):
-    permission_classes = [HasStoreAccess]
+    permission_classes = [HasStoreAccess, HasPermission('blacklist')]
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)

@@ -4,7 +4,7 @@ import { useAuthStore } from '../../stores/authStore'
 
 export function MarketplaceLayout({ children }: { children: React.ReactNode }) {
   const accessToken = useAuthStore((s) => s.accessToken)
-  const merchantHref = accessToken ? '/dashboard' : '/login?from=marketplace'
+  const merchantHref = accessToken ? '/' : '/login?from=marketplace'
   const merchantLabel = accessToken ? 'لوحة التحكم' : 'دخول التجار'
   return (
     <div className="min-h-screen bg-[var(--bg)]" dir="rtl">

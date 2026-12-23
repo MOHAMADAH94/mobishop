@@ -187,6 +187,12 @@ def _money(amount, currency='USD'):
     try:
         from decimal import Decimal, ROUND_HALF_UP
 
+        code = (currency or 'USD').upper()
+        if code in {'SYP', 'LBP', 'IQD'}:
+            q = Decimal(str(amount)).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+            sign = '-' if q < 0 else ''
+            return f'{sym} {sign}{int(abs(q)):,}'
+
         q = Decimal(str(amount)).quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
         sign = '-' if q < 0 else ''
         q = abs(q)
@@ -652,7 +658,7 @@ def _qty_text(value):
 def _receipt_amount(amount, currency):
     """Currency symbol glued to the number: $120.00"""
     code = (currency or 'USD').upper()
-    raw = _money(amount, 'USD')
+    raw = _money(amount, code)
     number = raw[1:].strip() if raw.startswith('$') else raw.strip()
     symbol = _CURRENCY_SYMBOLS.get(code, code)
     if any('\u0600' <= ch <= '\u06FF' for ch in symbol) or len(symbol) > 1:

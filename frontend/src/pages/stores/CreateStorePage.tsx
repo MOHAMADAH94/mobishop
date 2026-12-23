@@ -9,6 +9,8 @@ import { useAuthStore } from '../../stores/authStore'
 import { useToastStore } from '../../stores/toastStore'
 import { extractList } from '../../lib/apiHelpers'
 import { DEFAULT_CURRENCY } from '../../lib/currencies'
+import { homePathForStore } from '../../lib/permissions'
+import { AccountBlockedPage, blockedAccountAccess } from '../AccountBlockedPage'
 import type { Store } from '../../types'
 
 export function CreateStorePage() {
@@ -18,6 +20,7 @@ export function CreateStorePage() {
   const setCurrentStore = useAuthStore((s) => s.setCurrentStore)
   const toast = useToastStore((s) => s.add)
   const [checking, setChecking] = useState(true)
+  const [blocked, setBlocked] = useState<'' | 'suspended' | 'removed'>('')
   const [loading, setLoading] = useState(false)
   const [form, setForm] = useState({
     name: '',
@@ -31,22 +34,30 @@ export function CreateStorePage() {
     let cancelled = false
     api
       .get<Store[] | { results: Store[] }>('/stores/')
-      .then(({ data }) => {
+      .then(async ({ data }) => {
         if (cancelled) return
         const list = extractList(data)
         setStores(list)
         if (list.length > 0) {
-          navigate('/dashboard', { replace: true })
+          const currentId = useAuthStore.getState().currentStoreId
+          const store = list.find((s) => s.id === currentId) ?? list[0]
+          navigate(homePathForStore(store), { replace: true })
           return
         }
+        const access = await blockedAccountAccess()
+        if (cancelled) return
+        setBlocked(access)
         setChecking(false)
       })
-      .catch(() => {
+      .catch(async () => {
         if (cancelled) return
         if (stores.length > 0) {
-          navigate('/dashboard', { replace: true })
+          navigate(homePathForStore(stores[0]), { replace: true })
           return
         }
+        const access = await blockedAccountAccess()
+        if (cancelled) return
+        setBlocked(access)
         setChecking(false)
       })
     return () => {
@@ -64,13 +75,15 @@ export function CreateStorePage() {
       setStores(nextStores)
       setCurrentStore(data.id)
       toast('تم إنشاء المتجر', 'success')
-      navigate('/dashboard')
+      navigate(homePathForStore(nextStores.find((s) => s.id === data.id) ?? nextStores[0]))
     } catch (err) {
       toast(getErrorMessage(err), 'error')
     } finally {
       setLoading(false)
     }
   }
+
+  if (blocked) return <AccountBlockedPage kind={blocked} />
 
   if (checking) {
     return (

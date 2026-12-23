@@ -9,8 +9,12 @@ from stores.models import StoreCurrency, StoreSettings
 
 TWOPLACES = Decimal('0.01')
 FOURPLACES = Decimal('0.0001')  # أسعار البيع/الوحدة حتى 4 منازل
+ZEROPLACES = Decimal('1')  # عملات بلا كسور عملية في البيع، مثل الليرة السورية
 RATE_PLACES = Decimal('0.0000000001')  # 10 خانات داخلية لسعر الصرف
 QUANTIZE = ROUND_HALF_UP
+
+# الليرة السورية واللبنانية والدينار العراقي تُسعَّر وتُدفع بأرقام صحيحة.
+ZERO_DECIMAL_CURRENCIES = frozenset({'SYP', 'LBP', 'IQD'})
 
 
 def quantize_money(value) -> Decimal:
@@ -21,6 +25,22 @@ def quantize_money(value) -> Decimal:
 def quantize_price(value) -> Decimal:
     """تقريب سعر البيع/سعر الوحدة حتى 4 منازل عشرية."""
     return Decimal(str(value)).quantize(FOURPLACES, rounding=QUANTIZE)
+
+
+def is_zero_decimal_currency(currency_code) -> bool:
+    return normalize_currency(currency_code) in ZERO_DECIMAL_CURRENCIES
+
+
+def currency_amount_places(currency_code):
+    """خانات مبلغ الفاتورة والدفع: صفر للعملات الصحيحة، وإلا حتى 4."""
+    if is_zero_decimal_currency(currency_code):
+        return ZEROPLACES
+    return FOURPLACES
+
+
+def quantize_currency_amount(value, currency_code) -> Decimal:
+    """تقريب مبلغ بعملة الفاتورة حسب خانات تلك العملة."""
+    return Decimal(str(value)).quantize(currency_amount_places(currency_code), rounding=QUANTIZE)
 
 
 def quantize_rate(value) -> Decimal:
@@ -164,7 +184,11 @@ def convert_amount(
     if to_code == base:
         return value.quantize(q, rounding=QUANTIZE)
 
-    to_rate = get_rate_to_base(store, to_code)
+    # سعر الفاتورة يخص عملة الدفع. عند التحويل من الأساس إليها يجب استخدامه.
+    if from_code == base and rate_override is not None:
+        to_rate = get_rate_to_base(store, to_code, rate_override)
+    else:
+        to_rate = get_rate_to_base(store, to_code)
     return (value / to_rate).quantize(q, rounding=QUANTIZE)
 
 
@@ -195,7 +219,9 @@ def display_price(store, amount):
     code = get_display_currency(store)
     if code == base or amount is None:
         return amount, code
-    return convert_amount(amount, base, code, store, places=FOURPLACES), code
+    return convert_amount(
+        amount, base, code, store, places=currency_amount_places(code),
+    ), code
 
 
 def serialize_currencies(store):

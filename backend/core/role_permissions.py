@@ -23,6 +23,12 @@ PERMISSION_LABELS = {
     'expenses': 'إدارة المصاريف',
     'expenses_read': 'عرض المصاريف',
     'repairs': 'الصيانة',
+    'labels': 'طباعة الملصقات',
+    'cashbox': 'صندوق العملات',
+    'blacklist': 'القائمة السوداء',
+    'compat': 'توافق القطع',
+    'catalog': 'معرض المتجر',
+    'store_app': 'تطبيق المتجر',
     'settings': 'الإعدادات',
     'team': 'فريق العمل',
     'decision_center': 'مركز القرارات',
@@ -36,15 +42,18 @@ DEFAULT_ROLE_PERMISSIONS = {
         'dashboard', 'pos', 'sales', 'sales_cancel', 'sales_return',
         'products', 'categories', 'inventory', 'customers', 'suppliers', 'purchases',
         'purchases_read', 'purchases_cancel', 'expenses',
-        'repairs', 'settings',
+        'repairs', 'labels', 'cashbox', 'blacklist', 'compat',
+        'settings',
         'decision_center', 'profit_intelligence', 'ai_assistant',
     ],
     Role.Code.CASHIER: [
         'dashboard', 'pos', 'sales', 'sales_return',
         'customers_read', 'products_read',
+        'labels', 'cashbox', 'blacklist', 'compat',
     ],
     Role.Code.TECHNICIAN: [
         'dashboard', 'repairs', 'customers_read', 'products_read',
+        'labels', 'cashbox', 'blacklist', 'compat',
     ],
 }
 

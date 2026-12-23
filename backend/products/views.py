@@ -54,7 +54,7 @@ class CategoryViewSet(StoreOwnerMixin, viewsets.ModelViewSet):
 
 
 class ProductViewSet(StoreOwnerMixin, viewsets.ModelViewSet):
-    permission_classes = [IsAuthenticated, HasStoreAccess, HasPermission('products', 'products_read')]
+    permission_classes = [IsAuthenticated, HasStoreAccess, HasPermission('products', 'products_read', 'labels')]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     search_fields = ['name', 'sku', 'barcode', 'imei']
     ordering_fields = ['name', 'sell_price', 'quantity', 'created_at']

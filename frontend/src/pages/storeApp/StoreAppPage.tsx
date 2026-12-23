@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input'
 import { useAuthStore } from '../../stores/authStore'
 import { useCurrentStore } from '../../hooks/useCurrentStore'
 import { useToastStore } from '../../stores/toastStore'
+import { hasPermission } from '../../lib/permissions'
 import type { StoreAppBuild, StoreAppStatus } from '../../types'
 
 const STATUS_CLASS: Record<string, string> = {
@@ -32,7 +33,7 @@ export function StoreAppPage() {
   const [iconFile, setIconFile] = useState<File | null>(null)
 
   const featureEnabled = Boolean(store?.store_app_enabled)
-  const isOwner = store?.role?.code === 'owner'
+  const isOwner = hasPermission(store?.role, 'store_app')
   const storeId = store?.id
 
   useEffect(() => {
@@ -160,7 +161,7 @@ export function StoreAppPage() {
   if (!isOwner) {
     return (
       <p className="py-16 text-center text-[var(--text-muted)]">
-        إنشاء تطبيق المتجر متاح لمالك المتجر فقط.
+        إنشاء تطبيق المتجر متاح لمن يملك صلاحية تطبيق المتجر.
       </p>
     )
   }

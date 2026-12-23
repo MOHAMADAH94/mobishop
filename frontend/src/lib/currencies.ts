@@ -37,6 +37,22 @@ export const HARD_CURRENCY_CODES = new Set([
   'SAR', 'AED', 'QAR',
 ])
 
+/** عملات البيع والدفع فيها بأرقام صحيحة. */
+export const ZERO_DECIMAL_CURRENCIES = new Set(['SYP', 'LBP', 'IQD'])
+
+export function isZeroDecimalCurrency(code: string | undefined | null): boolean {
+  return ZERO_DECIMAL_CURRENCIES.has(normalizeCurrency(code))
+}
+
+/** خانات مبلغ الفاتورة: صفر لليرة، وإلا حتى 4 كما في أسعار البيع. */
+export function currencyFractionDigits(code: string | undefined | null): number {
+  return isZeroDecimalCurrency(code) ? 0 : 4
+}
+
+export function roundCurrencyAmount(value: number, code: string | undefined | null): number {
+  return roundToDecimals(value, currencyFractionDigits(code))
+}
+
 export function isHardCurrency(code: string | undefined | null): boolean {
   return HARD_CURRENCY_CODES.has(normalizeCurrency(code))
 }
@@ -84,10 +100,11 @@ export function parsePrice(value: string | number | null | undefined): number {
 }
 
 /** Stable string for number inputs (up to 4 dp, no trailing zeros). */
-export function priceInputValue(value: number): string {
+export function priceInputValue(value: number, decimals = 4): string {
   if (!Number.isFinite(value)) return ''
-  return roundPrice(value)
-    .toFixed(4)
+  const places = Math.min(4, Math.max(0, Math.trunc(decimals)))
+  return roundToDecimals(value, places)
+    .toFixed(places)
     .replace(/(\.\d*?[1-9])0+$/, '$1')
     .replace(/\.0+$/, '')
 }
@@ -155,17 +172,19 @@ export function convertAmount(
   decimals = 2,
 ): number {
   const round = (v: number) => roundToDecimals(v, decimals)
+  const roundTarget = (v: number, code: string) =>
+    isZeroDecimalCurrency(code) ? roundToDecimals(v, 0) : round(v)
   const from = normalizeCurrency(fromCode)
   const to = normalizeCurrency(toCode)
   const base = normalizeCurrency(baseCurrency)
-  if (from === to) return round(amount)
+  if (from === to) return roundTarget(amount, to)
   let inBase = amount
   if (from !== base) {
     const fromRate = rates.get(from) ?? 1
     inBase = amount * fromRate
   }
-  if (to === base) return round(inBase)
+  if (to === base) return roundTarget(inBase, to)
   const toRate = rates.get(to) ?? 1
-  return round(toRate > 0 ? inBase / toRate : amount)
+  return roundTarget(toRate > 0 ? inBase / toRate : amount, to)
 }
 

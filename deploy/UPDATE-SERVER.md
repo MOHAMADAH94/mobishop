@@ -2,6 +2,10 @@
 
 > راجع أيضاً [FEATURES-AND-UPDATES.md](FEATURES-AND-UPDATES.md) لقائمة الميزات الكاملة.
 
+## هذا التحديث
+
+هذا التحديث للواجهة فقط. ارفع `frontend-full.zip` إلى `~/public_html` ثم `Ctrl+Shift+R`. لا حاجة لـ migrate.
+
 ## التحقق السريع
 
 1. افتح https://mobishop.online → `Ctrl+U` — اسم `index-*.js` يطابق `BUILD_INFO.txt`

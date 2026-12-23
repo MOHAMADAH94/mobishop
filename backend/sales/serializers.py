@@ -125,7 +125,9 @@ class SaleItemInputSerializer(serializers.Serializer):
     product_id = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=14, decimal_places=4, min_value=Decimal('0.0001'))
     unit_price = serializers.DecimalField(max_digits=14, decimal_places=4, required=False)
+    unit_price_pay = serializers.DecimalField(max_digits=14, decimal_places=4, required=False)
     discount = serializers.DecimalField(max_digits=14, decimal_places=4, default=0)
+    discount_pay = serializers.DecimalField(max_digits=14, decimal_places=4, required=False)
 
 
 class SalePaymentInputSerializer(serializers.Serializer):
@@ -145,6 +147,7 @@ class SaleCreateSerializer(serializers.Serializer):
         max_digits=18, decimal_places=10, required=False, allow_null=True,
     )
     discount = serializers.DecimalField(max_digits=14, decimal_places=4, default=0)
+    discount_pay = serializers.DecimalField(max_digits=14, decimal_places=4, required=False)
     amount_paid = serializers.DecimalField(max_digits=14, decimal_places=4, required=False)
     notes = serializers.CharField(required=False, allow_blank=True)
     client_request_id = serializers.CharField(required=False, allow_blank=True, allow_null=True, max_length=64)
@@ -188,6 +191,7 @@ class SaleCreateSerializer(serializers.Serializer):
             payment_method=validated_data['payment_method'],
             payments=validated_data.get('payments'),
             discount=validated_data['discount'],
+            discount_pay=validated_data.get('discount_pay'),
             amount_paid=validated_data.get('amount_paid'),
             notes=validated_data.get('notes', ''),
             currency=validated_data.get('currency') or None,

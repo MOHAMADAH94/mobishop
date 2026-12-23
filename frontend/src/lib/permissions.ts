@@ -20,6 +20,12 @@ export const PERMISSION_LABELS: Record<string, string> = {
   expenses: 'إدارة المصاريف',
   expenses_read: 'عرض المصاريف',
   repairs: 'الصيانة',
+  labels: 'طباعة الملصقات',
+  cashbox: 'صندوق العملات',
+  blacklist: 'القائمة السوداء',
+  compat: 'توافق القطع',
+  catalog: 'معرض المتجر',
+  store_app: 'تطبيق المتجر',
   settings: 'الإعدادات',
   team: 'فريق العمل',
   decision_center: 'مركز القرارات',
@@ -34,16 +40,16 @@ export const ROUTE_PERMISSIONS: Record<string, string[]> = {
   '/products/new': ['products'],
   '/categories': ['categories'],
   '/inventory': ['inventory'],
-  '/labels': ['products', 'products_read'],
-  '/products/barcode-print': ['products', 'products_read'],
-  '/catalog/settings': ['settings'],
-  '/store-app': ['settings'],
-  '/blacklist': ['pos', 'sales', 'products', 'products_read'],
-  '/compat/parts': ['products', 'products_read', 'repairs'],
+  '/labels': ['labels'],
+  '/products/barcode-print': ['labels'],
+  '/catalog/settings': ['catalog'],
+  '/store-app': ['store_app'],
+  '/blacklist': ['blacklist'],
+  '/compat/parts': ['compat'],
   '/sales': ['sales', 'pos'],
   '/repairs': ['repairs'],
   '/expenses': ['expenses', 'expenses_read'],
-  '/cashbox': ['dashboard', 'sales', 'settings'],
+  '/cashbox': ['cashbox'],
   '/customers': ['customers', 'customers_read'],
   '/suppliers': ['suppliers', 'suppliers_read'],
   '/purchase-intake': ['purchases'],
@@ -66,6 +72,8 @@ export function canAccessRoute(role: Role | null | undefined, path: string): boo
   const list = role?.permissions ?? []
   const allowed = (required: string[]) => list.includes('*') || required.some((p) => list.includes(p))
 
+  if (path === '/no-access') return true
+  if (path === '/team' || path.startsWith('/team/')) return list.includes('*')
   if (/^\/products\/\d+\/edit$/.test(path)) return allowed(['products'])
 
   const required = ROUTE_PERMISSIONS[path]
@@ -79,4 +87,57 @@ export function canAccessRoute(role: Role | null | undefined, path: string): boo
     return canAccessRoute(role, '/smart-business')
   }
   return false
+}
+
+const HOME_ROUTES = [
+  '/dashboard',
+  '/pos',
+  '/sales',
+  '/repairs',
+  '/products',
+  '/customers',
+  '/cashbox',
+  '/inventory',
+  '/labels',
+  '/blacklist',
+  '/compat/parts',
+  '/categories',
+  '/purchase-intake',
+  '/purchases',
+  '/suppliers',
+  '/expenses',
+  '/catalog/settings',
+  '/store-app',
+  '/team',
+  '/settings',
+  '/smart-business/decision-center',
+  '/smart-business/profit-intelligence',
+  '/smart-business/assistant',
+]
+
+type HomeStore = {
+  role?: Role | null
+  label_printing_enabled?: boolean
+  catalog_enabled?: boolean
+  store_app_enabled?: boolean
+  blacklist_enabled?: boolean
+  compat_enabled?: boolean
+} | null | undefined
+
+function homeFeatureOpen(path: string, store: HomeStore) {
+  if (path === '/labels') return store?.label_printing_enabled !== false
+  if (path === '/blacklist') return Boolean(store?.blacklist_enabled)
+  if (path === '/compat/parts') return Boolean(store?.compat_enabled)
+  if (path === '/catalog/settings') return Boolean(store?.catalog_enabled)
+  if (path === '/store-app') return Boolean(store?.store_app_enabled)
+  return true
+}
+
+/** أول صفحة مسموحة لهذا الدور. لا تُرجع /dashboard إذا كانت اللوحة ممنوعة. */
+export function homePathForStore(store: HomeStore): string {
+  const role = store?.role
+  for (const path of HOME_ROUTES) {
+    if (canAccessRoute(role, path) && homeFeatureOpen(path, store)) return path
+  }
+  return '/no-access'
 }
