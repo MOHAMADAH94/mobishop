@@ -26,12 +26,33 @@ interface CashboxCurrency {
     purchases: string
     refunds?: string
   }
+  payment_methods?: CashboxPaymentMethodRow[]
 }
 
 interface CashboxResponse {
   base_currency: string
   currencies: CashboxCurrency[]
   payment_methods?: CashboxPaymentMethodRow[]
+  date_from?: string | null
+  date_to?: string | null
+  ranged?: boolean
+}
+
+function todayIso() {
+  const now = new Date()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${day}`
+}
+
+function weekStartIso() {
+  const now = new Date()
+  const day = now.getDay()
+  const diff = day === 0 ? 6 : day - 1
+  now.setDate(now.getDate() - diff)
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const date = String(now.getDate()).padStart(2, '0')
+  return `${now.getFullYear()}-${month}-${date}`
 }
 
 export function CashboxPage() {
@@ -42,11 +63,21 @@ export function CashboxPage() {
   const [editing, setEditing] = useState<CashboxCurrency | null>(null)
   const [opening, setOpening] = useState('')
   const [saving, setSaving] = useState(false)
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const ranged = Boolean(dateFrom || dateTo)
 
-  const load = async () => {
+  const load = async (from = dateFrom, to = dateTo) => {
+    if (from && to && from > to) {
+      toast('تاريخ البداية يجب أن يكون قبل تاريخ النهاية أو مساوياً له', 'error')
+      return
+    }
     setLoading(true)
     try {
-      const { data: res } = await api.get<CashboxResponse>('/stores/cashbox/')
+      const params: Record<string, string> = {}
+      if (from) params.date_from = from
+      if (to) params.date_to = to
+      const { data: res } = await api.get<CashboxResponse>('/stores/cashbox/', { params })
       setData(res)
     } catch (e) {
       toast(getErrorMessage(e), 'error')
@@ -56,18 +87,20 @@ export function CashboxPage() {
   }
 
   useEffect(() => {
-    load()
+    setDateFrom('')
+    setDateTo('')
+    void load('', '')
   }, [store?.id])
 
   const saveOpening = async () => {
     if (!editing) return
     setSaving(true)
     try {
-      const { data: res } = await api.post<CashboxResponse>('/stores/cashbox/', {
+      await api.post('/stores/cashbox/', {
         code: editing.code,
         opening,
       })
-      setData(res)
+      await load()
       setEditing(null)
       toast('تم تحديث الرصيد الافتتاحي', 'success')
     } catch (e) {
@@ -86,11 +119,62 @@ export function CashboxPage() {
             الرصيد النقدي لكل عملة يتعامل بها المحل (وارد نقدي − صادر نقدي + افتتاحي)
           </p>
         </div>
-        <Button variant="secondary" onClick={load} disabled={loading}>
+        <Button variant="secondary" onClick={() => load()} disabled={loading}>
           <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           تحديث
         </Button>
       </div>
+
+      <Card className="flex flex-wrap items-end gap-3 px-4 py-3">
+        <div>
+          <label className="mb-1 block text-xs text-[var(--text-muted)]">من</label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-[var(--text-muted)]">إلى</label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="rounded-xl border border-[var(--border)] bg-[var(--bg-card)] px-3 py-2 text-sm"
+          />
+        </div>
+        <Button onClick={() => load()} disabled={loading}>عرض الفترة</Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            const from = weekStartIso()
+            const to = todayIso()
+            setDateFrom(from)
+            setDateTo(to)
+            void load(from, to)
+          }}
+          disabled={loading}
+        >
+          هذا الأسبوع
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setDateFrom('')
+            setDateTo('')
+            void load('', '')
+          }}
+          disabled={loading}
+        >
+          الكل
+        </Button>
+        <p className="w-full text-xs text-[var(--text-muted)]">
+          {ranged
+            ? 'الجمع حسب الفترة المحددة. رصيد أول الفترة هو رصيد الصندوق قبل تاريخ البداية، ورصيد آخر الفترة بعد حركات الفترة.'
+            : 'بدون تاريخ يظهر رصيد الصندوق الكامل حتى الآن. حدّد من وإلى لإغلاق أسبوعي أو لأي فترة.'}
+        </p>
+      </Card>
 
       {loading && !data ? (
         <p className="py-12 text-center text-[var(--text-muted)]">جاري التحميل...</p>
@@ -102,26 +186,6 @@ export function CashboxPage() {
         />
       ) : (
         <>
-          {data.payment_methods && data.payment_methods.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle>تفصيل طرق الدفع (المبيعات)</CardTitle>
-              </CardHeader>
-              <ul className="space-y-2 text-sm">
-                {data.payment_methods.map((row) => (
-                  <li
-                    key={row.method}
-                    className="flex items-center justify-between gap-3 border-b border-[var(--border)]/50 py-2 last:border-0"
-                  >
-                    <span className="text-[var(--text-muted)]">{row.label || row.method}</span>
-                    <span className="font-medium tabular-nums">
-                      {formatMoney(row.total, data.base_currency)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {data.currencies.map((c) => (
               <Card key={c.code}>
@@ -141,7 +205,7 @@ export function CashboxPage() {
                 </p>
                 <div className="mt-4 space-y-1.5 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-[var(--text-muted)]">افتتاحي</span>
+                    <span className="text-[var(--text-muted)]">{ranged ? 'رصيد أول الفترة' : 'افتتاحي'}</span>
                     <span>{formatMoney(c.opening, c.code)}</span>
                   </div>
                   <div className="flex justify-between text-[var(--success)]">
@@ -163,8 +227,18 @@ export function CashboxPage() {
                     <li className="flex justify-between"><span>مشتريات</span><span>{c.breakdown.purchases}</span></li>
                     <li className="flex justify-between"><span>مرتجعات نقدية</span><span>{c.breakdown.refunds || '0'}</span></li>
                   </ul>
+                  {c.payment_methods && c.payment_methods.length > 0 && (
+                    <ul className="mt-2 space-y-1 border-t border-[var(--border)]/50 pt-2 pr-2">
+                      {c.payment_methods.map((row) => (
+                        <li key={row.method} className="flex justify-between gap-2">
+                          <span>{row.label || row.method}</span>
+                          <span>{formatMoney(row.total, c.code)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </details>
-                {store?.role?.code === 'owner' && (
+                {store?.role?.code === 'owner' && !ranged && (
                   <Button
                     variant="secondary"
                     size="sm"

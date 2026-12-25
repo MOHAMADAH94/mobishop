@@ -346,7 +346,14 @@ class StoreCashboxView(APIView):
         from stores.cashbox import compute_cashbox
 
         store = ensure_store_context(request)
-        return Response(compute_cashbox(store))
+        try:
+            return Response(compute_cashbox(
+                store,
+                request.query_params.get('date_from'),
+                request.query_params.get('date_to'),
+            ))
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
     def post(self, request):
         from stores.cashbox import compute_cashbox, set_opening_cash_balance

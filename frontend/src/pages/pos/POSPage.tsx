@@ -30,6 +30,7 @@ import { downloadPdfSafe } from '../../lib/downloadPdf'
 import { printLocalReceipt, type LocalReceipt } from '../../lib/printReceipt'
 import { clampQtyPrecision, formatQtyDisplay, parseQtyInput, quantityStep, roundQty } from '../../lib/quantity'
 import { CustomerDebtRefs } from '../../components/customers/CustomerDebtRefs'
+import { formatCustomerDebt } from '../../lib/customerDebt'
 import {
   cachedProductToProduct,
   getCachedCustomers,
@@ -84,6 +85,7 @@ export function POSPage() {
   const store = useCurrentStore()
   const online = useOnlineStatus()
   const baseCurrency = resolveCurrency(store?.currency)
+  const displayCurrency = resolveCurrency(store?.display_currency || baseCurrency)
   const storeVersion = useStoreVersion()
   const toast = useToastStore((s) => s.add)
   const [query, setQuery] = useState('')
@@ -93,7 +95,7 @@ export function POSPage() {
   const [customerId, setCustomerId] = useState('')
   const [paymentLines, setPaymentLines] = useState<PaymentLine[]>([{ method: 'cash', amount: '' }])
   const [allowCredit, setAllowCredit] = useState(false)
-  const [paymentCurrency, setPaymentCurrency] = useState(baseCurrency)
+  const [paymentCurrency, setPaymentCurrency] = useState(displayCurrency)
   const [exchangeRateOverride, setExchangeRateOverride] = useState('')
   const [currencyRows, setCurrencyRows] = useState<StoreCurrenciesResponse['currencies']>([])
   const [activeCurrencies, setActiveCurrencies] = useState<string[]>([baseCurrency])
@@ -144,7 +146,7 @@ export function POSPage() {
     setCustomerId('')
     setQuery('')
     setProducts([])
-    setPaymentCurrency(baseCurrency)
+    setPaymentCurrency(displayCurrency)
     setExchangeRateOverride('')
     setPaymentLines([{ method: 'cash', amount: '' }])
     setAllowCredit(false)
@@ -195,13 +197,13 @@ export function POSPage() {
         setCurrencyRows(data.currencies)
         const active = data.currencies.filter((c) => c.is_active).map((c) => c.code)
         setActiveCurrencies(active.length ? active : [data.base_currency])
-        setPaymentCurrency(data.base_currency)
+        setPaymentCurrency(active.includes(displayCurrency) ? displayCurrency : data.base_currency)
       }).catch(() => {
         setCurrencyRows([])
         setActiveCurrencies([baseCurrency])
       })
     }
-  }, [storeVersion, baseCurrency, store?.id])
+  }, [storeVersion, baseCurrency, displayCurrency, store?.id])
 
   const currencyRates = buildRateMap(currencyRows)
 
@@ -961,7 +963,7 @@ export function POSPage() {
                   <p className="text-xs text-[var(--text-muted)]">
                     دين سابق:{' '}
                     <span className="font-semibold text-[var(--danger)]">
-                      {formatMoney(selectedCustomer.debt, baseCurrency)}
+                      {formatCustomerDebt(selectedCustomer, baseCurrency)}
                     </span>
                   </p>
                   <CustomerDebtRefs

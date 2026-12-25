@@ -1,4 +1,4 @@
-import { parseLooseNumber } from './digits'
+import { parseLooseNumber } from './digits.ts'
 
 export interface CurrencyOption {
   code: string

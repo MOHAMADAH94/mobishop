@@ -11,6 +11,7 @@ import { useToastStore } from '../../stores/toastStore'
 import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
 import { hasPermission } from '../../lib/permissions'
 import { formatMoney } from '../../lib/utils'
+import { formatCustomerDebt } from '../../lib/customerDebt'
 import { parseLooseNumber } from '../../lib/digits'
 import { extractList } from '../../lib/apiHelpers'
 import { CustomerDebtRefs } from '../../components/customers/CustomerDebtRefs'
@@ -261,7 +262,7 @@ export function CustomersPage() {
               <div className="mt-4 flex justify-between text-sm">
                 <span>الدين</span>
                 <span className={parseFloat(c.debt) > 0 ? 'text-[var(--danger)] font-medium' : ''}>
-                  {formatMoney(c.debt, currency)}
+                  {formatCustomerDebt(c, currency || 'USD')}
                 </span>
               </div>
               <CustomerDebtRefs refs={c.debt_references || []} currency={currency} />
@@ -296,7 +297,7 @@ export function CustomersPage() {
         title="حذف العميل"
         message={
           deleting && parseFloat(deleting.debt) > 0
-            ? `«${deleting.name}» لديه دين ${formatMoney(deleting.debt, currency)}. الحذف يخفيه من القائمة لكن الفواتير والديون السابقة تبقى في النظام.`
+            ? `«${deleting.name}» لديه دين ${formatCustomerDebt(deleting, currency || 'USD')}. الحذف يخفيه من القائمة لكن الفواتير والديون السابقة تبقى في النظام.`
             : `هل تريد حذف «${deleting?.name}»؟`
         }
         loading={loading}

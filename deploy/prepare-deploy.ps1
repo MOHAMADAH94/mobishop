@@ -52,15 +52,21 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
+Cashbox: date range from/to sums cash in, cash out, and period opening/closing balance
+Without dates the full cashbox balance is unchanged
+Cashbox payment methods are listed per currency
+Cashbox date filter works on MariaDB and does not zero the balances
+Customer credit is shown in the invoice currency; stored debt stays in the base currency
+POS opens in the store display currency; payment currency can still be changed
 Activation: after setting a password, the previous browser session is closed and the employee is signed in
 Sidebar: repairs are their own section
-This update is frontend-only; no new migrations
+Upload backend and frontend. No new migrations.
 POS: price and discount entered in the payment currency, converted to base before save
 Arabic/Persian digits accepted in number fields
 Receipt PDF height fits content; sales page keeps A4 and adds a receipt download
 Offline POS sale prints a local receipt without creating a second invoice
 Sidebar hides disabled features; unauthorized routes redirect
-Display currency for products, labels, and public shop (stored prices unchanged)
+Display currency for products, labels, public shop, and POS (stored prices unchanged)
 Cashbox: partial purchase cash, later supplier cash payment, and cash refunds
 SYP/LBP/IQD invoices and payments are stored as whole units; POS keeps the typed price
 Employees: owner-issued one-time activation link; employee sets their own password
@@ -74,7 +80,7 @@ Previous migrations already included:
   stores 0020_storesettings_display_currency
   stores 0021_module_permissions
   users 0002_accountactivation
-Upload frontend-full.zip into ~/public_html.
+Upload backend-full.zip and frontend-full.zip. Restart the Python app after the backend extract.
 
 === Modules ===
 Core: POS, products, inventory, customers, suppliers, purchases, repairs, expenses, multi-currency, roles, cashbox

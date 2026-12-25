@@ -4,7 +4,7 @@
 
 ## هذا التحديث
 
-هذا التحديث للواجهة فقط. ارفع `frontend-full.zip` إلى `~/public_html` ثم `Ctrl+Shift+R`. لا حاجة لـ migrate.
+ارفع `backend-full.zip` و `frontend-full.zip`. لا توجد migrations جديدة، لكن أعد تشغيل تطبيق Python بعد رفع الباكند. ثم `Ctrl+Shift+R`.
 
 ## التحقق السريع
 

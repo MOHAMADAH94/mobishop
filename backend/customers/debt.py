@@ -7,7 +7,7 @@ from stores.currency_service import amount_in_base
 
 
 def get_customer_debt_references(customer):
-    """فواتير/تذاكر مرتبطة بدين العميل مع المبلغ المتبقي (بالعملة الأساسية)."""
+    """فواتير/تذاكر مرتبطة بدين العميل. amount_due بالأساسية، وamount_due_original بعملة الفاتورة."""
     refs = []
 
     sales = (

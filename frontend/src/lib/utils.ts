@@ -1,6 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { resolveCurrency, DEFAULT_CURRENCY, isZeroDecimalCurrency } from './currencies'
+import { resolveCurrency, DEFAULT_CURRENCY, isZeroDecimalCurrency } from './currencies.ts'
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

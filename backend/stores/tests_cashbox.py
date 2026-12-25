@@ -80,6 +80,88 @@ class CashboxMovementTests(TestCase):
         box = _usd(self.store)
         self.assertEqual(Decimal(box['balance']), Decimal('0'))
 
+    def test_date_range_keeps_full_balance_and_sums_the_period(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        sale = create_sale(
+            self.store,
+            self.user,
+            [{'product_id': self.product.id, 'quantity': 1, 'unit_price': Decimal('25')}],
+            payment_method='cash',
+        )
+        full = _usd(self.store)
+        today = timezone.localdate()
+        yesterday = today - timedelta(days=1)
+        sale.created_at = timezone.now() - timedelta(days=1)
+        sale.save(update_fields=['created_at'])
+        sale.payments.update(created_at=sale.created_at)
+
+        same_day = compute_cashbox(self.store, today.isoformat(), today.isoformat())
+        today_box = next(row for row in same_day['currencies'] if row['code'] == 'USD')
+        self.assertEqual(Decimal(today_box['cash_in']), Decimal('0'))
+        self.assertEqual(Decimal(today_box['balance']), Decimal(full['balance']))
+
+        week = compute_cashbox(self.store, yesterday.isoformat(), today.isoformat())
+        week_box = next(row for row in week['currencies'] if row['code'] == 'USD')
+        self.assertEqual(Decimal(week_box['cash_in']), Decimal(full['cash_in']))
+        self.assertEqual(Decimal(week_box['balance']), Decimal(full['balance']))
+        self.assertEqual(Decimal(week_box['opening']), Decimal(full['opening']))
+
+        all_time = compute_cashbox(self.store)
+        self.assertEqual(all_time['currencies'][0]['balance'], full['balance'])
+        self.assertFalse(all_time['ranged'])
+
+    def test_payment_methods_stay_inside_each_currency(self):
+        from stores.currency_service import rate_to_base_from_display
+        from stores.models import StoreCurrency
+
+        rate = rate_to_base_from_display('USD', 'SYP', Decimal('15000'))
+        StoreCurrency.objects.update_or_create(
+            store=self.store, code='USD',
+            defaults={'rate_to_base': Decimal('1'), 'is_active': True},
+        )
+        StoreCurrency.objects.update_or_create(
+            store=self.store, code='SYP',
+            defaults={'rate_to_base': rate, 'is_active': True},
+        )
+        self.store.settings.tax_rate = Decimal('0')
+        self.store.settings.save(update_fields=['tax_rate'])
+        create_sale(
+            self.store,
+            self.user,
+            [{'product_id': self.product.id, 'quantity': 1, 'unit_price': Decimal('25')}],
+            payment_method='cash',
+            currency='USD',
+        )
+        create_sale(
+            self.store,
+            self.user,
+            [{
+                'product_id': self.product.id,
+                'quantity': 1,
+                'unit_price': Decimal('10'),
+                'unit_price_pay': Decimal('150000'),
+            }],
+            payment_method='cash',
+            currency='SYP',
+            display_exchange_rate=Decimal('15000'),
+        )
+        box = compute_cashbox(self.store)
+        usd = next(row for row in box['currencies'] if row['code'] == 'USD')
+        syp = next(row for row in box['currencies'] if row['code'] == 'SYP')
+        self.assertEqual(usd['payment_methods'][0]['currency'], 'USD')
+        self.assertEqual(Decimal(usd['payment_methods'][0]['total']), Decimal('25'))
+        self.assertEqual(syp['payment_methods'][0]['currency'], 'SYP')
+        self.assertEqual(Decimal(syp['payment_methods'][0]['total']), Decimal('150000'))
+        self.assertNotIn('payment_methods', box)
+
+    def test_invalid_cashbox_dates_are_rejected(self):
+        with self.assertRaises(ValueError):
+            compute_cashbox(self.store, '2026-12-25', '2026-12-20')
+        with self.assertRaises(ValueError):
+            compute_cashbox(self.store, '25-12-2026', None)
+
     def test_manual_cancel_removes_cash_sale_from_drawer(self):
         sale = create_sale(
             self.store,
