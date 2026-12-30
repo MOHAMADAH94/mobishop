@@ -292,6 +292,8 @@ def create_sale(store, user, items_data, customer=None, payment_method='cash',
         customer.debt += amount_in_base(remaining, rate)
         customer.save(update_fields=['debt', 'updated_at'])
 
+    from telegram.notifications import notify_sale
+    notify_sale(sale)
     return sale
 
 
@@ -333,6 +335,8 @@ def record_sale_payment(sale, amount, user, method='cash', notes=''):
         customer = sale.customer
         apply_payment_to_customer_debt(customer, amount, sale.exchange_rate_to_base)
 
+    from telegram.notifications import notify_sale_payment
+    notify_sale_payment(sale, amount, method)
     return sale
 
 
@@ -416,6 +420,8 @@ def process_partial_return(sale, user, items_data, notes=''):
     sale.save(update_fields=['total_returned', 'status', 'updated_at'])
     adjust_customer_debt_after_return(sale, refund_total)
 
+    from telegram.notifications import notify_sale_return
+    notify_sale_return(sale_return)
     return sale_return
 
 
@@ -445,4 +451,6 @@ def cancel_sale(sale, user, request=None):
     if request:
         log_audit(request, AuditLog.Action.DELETE, 'Sale', sale.id)
 
+    from telegram.notifications import notify_sale_cancel
+    notify_sale_cancel(sale)
     return sale

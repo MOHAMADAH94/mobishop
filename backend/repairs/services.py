@@ -83,4 +83,6 @@ def record_repair_payment(order, amount, user, method='cash', notes=''):
             order.debt_posted_amount = Decimal('0')
         order.save(update_fields=['debt_posted', 'debt_posted_amount', 'updated_at'])
 
+    from telegram.notifications import notify_repair_payment
+    notify_repair_payment(order, amount, method)
     return order

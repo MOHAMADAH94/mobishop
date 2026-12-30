@@ -52,15 +52,12 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
-Cashbox: date range from/to sums cash in, cash out, and period opening/closing balance
-Without dates the full cashbox balance is unchanged
-Cashbox payment methods are listed per currency
-Cashbox date filter works on MariaDB and does not zero the balances
-Customer credit is shown in the invoice currency; stored debt stays in the base currency
-POS opens in the store display currency; payment currency can still be changed
-Activation: after setting a password, the previous browser session is closed and the employee is signed in
-Sidebar: repairs are their own section
-Upload backend and frontend. No new migrations.
+Telegram: dedicated page under Administration
+Telegram: enabled by default per store; system admin can disable Store.telegram_enabled
+Telegram: richer Arabic notification messages
+Telegram: sale/purchase payments, returns, cancellations, repair updates, repair payments, and expenses
+Upload backend and frontend. Run migrate after the backend extract.
+On the server set the Telegram webhook. Do not run telegram_poll in production.
 POS: price and discount entered in the payment currency, converted to base before save
 Arabic/Persian digits accepted in number fields
 Receipt PDF height fits content; sales page keeps A4 and adds a receipt download
@@ -75,12 +72,11 @@ Repairs: printable receipt, compact two-column cards, statistics filters, stage 
 Permissions: separate labels, cashbox, blacklist, compat, catalog, and store app permissions
 Team: owner can temporarily disable or remove an employee; team management is owner-only
 Suspended or removed employees see a message instead of the create-store page
-NO NEW MIGRATIONS in this update.
-Previous migrations already included:
-  stores 0020_storesettings_display_currency
-  stores 0021_module_permissions
-  users 0002_accountactivation
-Upload backend-full.zip and frontend-full.zip. Restart the Python app after the backend extract.
+New migrations in this update:
+  telegram 0001_initial
+  telegram 0002_alter_telegramnotificationpreference_kind
+  stores 0022_store_telegram_enabled
+Upload backend-full.zip and frontend-full.zip. Run migrate and restart the Python app after the backend extract.
 
 === Modules ===
 Core: POS, products, inventory, customers, suppliers, purchases, repairs, expenses, multi-currency, roles, cashbox
@@ -96,6 +92,7 @@ python manage.py migrate --noinput
 python manage.py collectstatic --noinput
 python manage.py fix_roles
 python manage.py generate_recommendations
+python manage.py telegram_set_webhook
 touch tmp/restart.txt
 Restart Python App in cPanel
 
@@ -104,6 +101,7 @@ Open /admin/ for reports dashboard
 Enable Store.catalog_enabled per store; set StoreCatalogProfile.featured for marketplace
 Enable Store.store_app_enabled for Android app feature
 Enable Store.blacklist_enabled / Store.compat_enabled per store for the new services
+Store.telegram_enabled is on by default; disable it per store from Django admin if needed
 
 See deploy/FEATURES-AND-UPDATES.md for full changelog.
 "@

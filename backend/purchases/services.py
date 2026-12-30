@@ -198,6 +198,8 @@ def create_purchase(store, user, items_data, supplier=None, payment_method='cash
             supplier.balance += amount_in_base(payable, rate)
             supplier.save(update_fields=['balance', 'updated_at'])
 
+    from telegram.notifications import notify_purchase
+    notify_purchase(purchase)
     return purchase
 
 
@@ -234,6 +236,8 @@ def record_purchase_payment(purchase, amount, user, method='cash', notes=''):
         supplier = purchase.supplier
         apply_payment_to_supplier_balance(supplier, amount, purchase.exchange_rate_to_base)
 
+    from telegram.notifications import notify_purchase_payment
+    notify_purchase_payment(purchase, amount, method)
     return purchase
 
 
@@ -264,4 +268,6 @@ def cancel_purchase(purchase, user, request=None):
     if request:
         log_audit(request, AuditLog.Action.DELETE, 'Purchase', purchase.id)
 
+    from telegram.notifications import notify_purchase_cancel
+    notify_purchase_cancel(purchase)
     return purchase

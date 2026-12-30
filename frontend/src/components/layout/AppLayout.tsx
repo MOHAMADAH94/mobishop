@@ -20,6 +20,7 @@ function routeFeatureOpen(path: string, store: ReturnType<typeof useCurrentStore
   if (path === '/store-app') return Boolean(store?.store_app_enabled)
   if (path === '/blacklist') return Boolean(store?.blacklist_enabled)
   if (path.startsWith('/compat/')) return Boolean(store?.compat_enabled)
+  if (path === '/telegram') return store?.telegram_enabled !== false
   return true
 }
 

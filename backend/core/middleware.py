@@ -69,6 +69,7 @@ class SubscriptionMiddleware:
         '/api/auth/',
         '/admin/',
         '/api/stores/',
+        '/api/telegram/',
     )
 
     def __init__(self, get_response):

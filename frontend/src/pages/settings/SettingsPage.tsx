@@ -12,6 +12,7 @@ import { useCurrentStore, useStoreVersion } from '../../hooks/useCurrentStore'
 import { resolveCurrency, DEFAULT_CURRENCY } from '../../lib/currencies'
 import { parseLooseInt } from '../../lib/digits'
 import { StoreCurrenciesPanel } from '../../components/settings/StoreCurrenciesPanel'
+import { hasPermission } from '../../lib/permissions'
 import type { Store, StoreSettings } from '../../types'
 
 export function SettingsPage() {
@@ -31,6 +32,7 @@ export function SettingsPage() {
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
   const isOwner = store?.role?.code === 'owner'
+  const canEditStore = hasPermission(store?.role, 'settings')
 
   useEffect(() => {
     api.get<Store>('/stores/current/').then(({ data }) => {
@@ -101,6 +103,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <h1 className="text-2xl font-bold">إعدادات المتجر</h1>
+      {canEditStore && (
       <form onSubmit={save} className="space-y-6">
         <Card>
           <CardHeader><CardTitle>معلومات المتجر</CardTitle></CardHeader>
@@ -143,9 +146,11 @@ export function SettingsPage() {
         <Button type="submit" loading={loading}>حفظ التغييرات</Button>
       </form>
 
-      {isOwner && <StoreCurrenciesPanel />}
+      )}
 
-      {isOwner && (
+      {canEditStore && isOwner && <StoreCurrenciesPanel />}
+
+      {canEditStore && isOwner && (
         <Card>
           <CardHeader><CardTitle>تصدير البيانات</CardTitle></CardHeader>
           <p className="mb-4 text-sm text-[var(--text-muted)]">

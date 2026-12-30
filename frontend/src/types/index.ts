@@ -38,6 +38,7 @@ export interface Store {
   blacklist_enabled?: boolean
   compat_enabled?: boolean
   label_printing_enabled?: boolean
+  telegram_enabled?: boolean
   settings?: StoreSettings
   address?: string
 }

@@ -97,6 +97,7 @@ class StoreListSerializer(serializers.ModelSerializer):
             'id', 'name', 'business_type', 'currency', 'phone', 'display_currency',
             'catalog_enabled', 'store_app_enabled', 'ai_assistant_enabled',
             'blacklist_enabled', 'compat_enabled', 'label_printing_enabled',
+            'telegram_enabled',
             'is_active', 'created_at', 'role', 'subscription',
         )
 

@@ -22,6 +22,8 @@ def adjust_inventory(product, change, action, user=None, reference='', notes='',
             return existing.product
 
     change = to_qty(change)
+    before = None
+    after = None
     try:
         with transaction.atomic():
             product = Product.objects.select_for_update().get(pk=product.pk)
@@ -50,6 +52,9 @@ def adjust_inventory(product, change, action, user=None, reference='', notes='',
                 existing.product._idempotent_replay = True
                 return existing.product
         raise
+    if before is not None and after is not None:
+        from telegram.notifications import notify_low_stock
+        notify_low_stock(product, before, after)
     return product
 
 

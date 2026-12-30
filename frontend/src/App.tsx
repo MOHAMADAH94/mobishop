@@ -20,6 +20,7 @@ import { SalesPage } from './pages/sales/SalesPage'
 import { CustomersPage } from './pages/customers/CustomersPage'
 import { TeamPage } from './pages/team/TeamPage'
 import { SettingsPage } from './pages/settings/SettingsPage'
+import { TelegramPage } from './pages/settings/TelegramPage'
 import { RepairsPage } from './pages/repairs/RepairsPage'
 import { ExpensesPage } from './pages/expenses/ExpensesPage'
 import { CashboxPage } from './pages/cashbox/CashboxPage'
@@ -146,6 +147,7 @@ export default function App() {
             <Route path="/purchases" element={<PurchasesPage />} />
             <Route path="/team" element={<TeamPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/telegram" element={<TelegramPage />} />
             <Route path="/catalog/settings" element={<CatalogSettingsPage />} />
             <Route path="/store-app" element={<StoreAppPage />} />
             <Route path="/blacklist" element={<BlacklistPage />} />

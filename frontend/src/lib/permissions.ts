@@ -73,6 +73,7 @@ export function canAccessRoute(role: Role | null | undefined, path: string): boo
   const allowed = (required: string[]) => list.includes('*') || required.some((p) => list.includes(p))
 
   if (path === '/no-access') return true
+  if (path === '/telegram') return Boolean(role)
   if (path === '/team' || path.startsWith('/team/')) return list.includes('*')
   if (/^\/products\/\d+\/edit$/.test(path)) return allowed(['products'])
 

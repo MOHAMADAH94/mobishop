@@ -62,6 +62,8 @@ class ExpenseViewSet(StoreOwnerMixin, viewsets.ModelViewSet):
             expense.id,
             {'title': expense.title, 'amount': str(expense.amount)},
         )
+        from telegram.notifications import notify_expense
+        notify_expense(expense)
         return Response(ExpenseSerializer(expense).data, status=status.HTTP_201_CREATED)
 
     def perform_update(self, serializer):

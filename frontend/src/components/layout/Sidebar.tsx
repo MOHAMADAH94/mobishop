@@ -22,6 +22,7 @@ import {
   Puzzle,
   Banknote,
   Tag,
+  Send,
   ChevronDown,
   type LucideIcon,
 } from 'lucide-react'
@@ -144,6 +145,7 @@ const navSections: NavSection[] = [
     items: [
       { to: '/team', icon: UserCog, label: 'الفريق', ownerOnly: true },
       { to: '/settings', icon: Settings, label: 'الإعدادات' },
+      { to: '/telegram', icon: Send, label: 'تيليغرام' },
     ],
   },
 ]
@@ -154,6 +156,7 @@ function featureOpen(path: string, store: ReturnType<typeof useCurrentStore>) {
   if (path === '/store-app') return Boolean(store?.store_app_enabled)
   if (path === '/blacklist') return Boolean(store?.blacklist_enabled)
   if (path === '/compat/parts') return Boolean(store?.compat_enabled)
+  if (path === '/telegram') return store?.telegram_enabled !== false
   return true
 }
 

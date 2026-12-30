@@ -20,6 +20,7 @@ test('cashier without dashboard lands on pos', () => {
   assert.equal(canAccessRoute(store.role, '/dashboard'), false)
   assert.equal(canAccessRoute(store.role, '/pos'), true)
   assert.equal(canAccessRoute(store.role, '/team'), false)
+  assert.equal(canAccessRoute(store.role, '/telegram'), true)
   assert.equal(canAccessRoute(store.role, '/repairs'), false)
 })
 

@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/store-app/', include('store_app.urls')),
     path('api/blacklist/', include('blacklist.urls')),
     path('api/labels/', include('labels.urls')),
+    path('api/telegram/', include('telegram.urls')),
 ]
 
 urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

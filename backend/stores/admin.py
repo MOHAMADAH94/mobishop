@@ -21,16 +21,17 @@ class StoreAdmin(admin.ModelAdmin):
         'name', 'owner', 'owner_link', 'business_type', 'currency',
         'active_members', 'employees_count', 'catalog_enabled', 'store_app_enabled',
         'ai_assistant_enabled', 'blacklist_enabled', 'compat_enabled',
-        'label_printing_enabled', 'is_active',
+        'label_printing_enabled', 'telegram_enabled', 'is_active',
     )
     list_filter = (
         'business_type', 'is_active', 'catalog_enabled', 'store_app_enabled',
         'ai_assistant_enabled', 'blacklist_enabled', 'compat_enabled',
-        'label_printing_enabled',
+        'label_printing_enabled', 'telegram_enabled',
     )
     list_editable = (
         'catalog_enabled', 'store_app_enabled', 'ai_assistant_enabled',
         'blacklist_enabled', 'compat_enabled', 'label_printing_enabled',
+        'telegram_enabled',
     )
     search_fields = ('name', 'owner__username', 'owner__email', 'phone')
     autocomplete_fields = ('owner',)

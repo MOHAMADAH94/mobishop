@@ -4,7 +4,9 @@
 
 ## هذا التحديث
 
-ارفع `backend-full.zip` و `frontend-full.zip`. لا توجد migrations جديدة، لكن أعد تشغيل تطبيق Python بعد رفع الباكند. ثم `Ctrl+Shift+R`.
+ارفع `backend-full.zip` و `frontend-full.zip`. توجد migrations جديدة: `telegram.0001_initial` و `telegram.0002_alter_telegramnotificationpreference_kind` و `stores.0022_store_telegram_enabled`. بعد رفع الباكند نفّذ `migrate` ثم أعد تشغيل تطبيق Python. ثم `Ctrl+Shift+R`.
+
+تكامل تيليغرام صار صفحة مستقلة داخل الإدارة، ومفعّلاً افتراضياً لكل متجر. يمكن إيقافه من لوحة الإدارة.
 
 ## التحقق السريع
 
@@ -36,6 +38,7 @@ pip install -r requirements-hosting.txt -q
 python manage.py migrate --noinput
 python manage.py fix_roles
 python manage.py generate_recommendations
+python manage.py telegram_set_webhook
 touch tmp/restart.txt
 ```
 

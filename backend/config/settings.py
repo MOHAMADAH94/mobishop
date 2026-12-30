@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'store_app.apps.StoreAppConfig',
     'blacklist.apps.BlacklistConfig',
     'labels.apps.LabelsConfig',
+    'telegram.apps.TelegramConfig',
 ]
 
 MIDDLEWARE = [
@@ -190,6 +191,14 @@ SIMPLE_JWT = {
 
 TRIAL_DAYS = config('TRIAL_DAYS', default=14, cast=int)
 LOW_STOCK_DEFAULT = config('LOW_STOCK_DEFAULT', default=5, cast=int)
+
+TELEGRAM_BOT_TOKEN = config('TELEGRAM_BOT_TOKEN', default='')
+TELEGRAM_BOT_USERNAME = config('TELEGRAM_BOT_USERNAME', default='')
+TELEGRAM_WEBHOOK_SECRET = config('TELEGRAM_WEBHOOK_SECRET', default='')
+TELEGRAM_WEBHOOK_URL = config(
+    'TELEGRAM_WEBHOOK_URL',
+    default='https://api.mobishop.online/api/telegram/webhook/',
+)
 
 # Store Android App Generator (isolated feature)
 STORE_APP_PUBLIC_BASE_URL = config('STORE_APP_PUBLIC_BASE_URL', default='https://mobishop.online')

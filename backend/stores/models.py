@@ -54,6 +54,10 @@ class Store(models.Model):
         default=True,
         help_text='تفعيل مركز طباعة الملصقات الحرارية — يتحكم بها مدير النظام فقط',
     )
+    telegram_enabled = models.BooleanField(
+        default=True,
+        help_text='تفعيل تكامل تيليغرام لهذا المتجر — يتحكم بها مدير النظام فقط',
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

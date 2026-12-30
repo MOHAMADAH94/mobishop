@@ -29,6 +29,13 @@ class RepairOrderViewSet(StoreOwnerMixin, viewsets.ModelViewSet):
         ctx['store'] = self.get_store()
         return ctx
 
+    def perform_update(self, serializer):
+        old_status = serializer.instance.status
+        order = serializer.save()
+        if order.status != old_status:
+            from telegram.notifications import notify_repair_update
+            notify_repair_update(order, old_status)
+
     def create(self, request, *args, **kwargs):
         store = self.get_store()
         client_id = (request.data.get('client_request_id') or '').strip()
@@ -41,6 +48,9 @@ class RepairOrderViewSet(StoreOwnerMixin, viewsets.ModelViewSet):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         order = serializer.save()
+        if not getattr(order, '_idempotent_replay', False):
+            from telegram.notifications import notify_repair
+            notify_repair(order)
         code = status.HTTP_200_OK if getattr(order, '_idempotent_replay', False) else status.HTTP_201_CREATED
         return Response(
             RepairOrderSerializer(order, context=self.get_serializer_context()).data,
