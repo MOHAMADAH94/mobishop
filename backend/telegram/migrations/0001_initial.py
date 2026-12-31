@@ -5,6 +5,40 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def _ensure_model(schema_editor, model):
+    connection = schema_editor.connection
+    existing = connection.introspection.table_names()
+    table = model._meta.db_table
+    if table in existing:
+        with connection.cursor() as cursor:
+            columns = {
+                column.name
+                for column in connection.introspection.get_table_description(cursor, table)
+            }
+        for field in model._meta.local_fields:
+            if field.column not in columns:
+                schema_editor.add_field(model, field)
+        return
+    schema_editor.create_model(model)
+
+
+def create_telegram_tables(apps, schema_editor):
+    from telegram.models import (
+        TelegramConnection,
+        TelegramLinkToken,
+        TelegramNotificationLog,
+        TelegramNotificationPreference,
+    )
+
+    for model in (
+        TelegramConnection,
+        TelegramLinkToken,
+        TelegramNotificationPreference,
+        TelegramNotificationLog,
+    ):
+        _ensure_model(schema_editor, model)
+
+
 class Migration(migrations.Migration):
 
     initial = True
@@ -15,92 +49,99 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.CreateModel(
-            name='TelegramConnection',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('chat_id', models.CharField(blank=True, default='', max_length=32)),
-                ('telegram_username', models.CharField(blank=True, default='', max_length=64)),
-                ('status', models.CharField(choices=[('active', 'مرتبط'), ('disconnected', 'غير مرتبط'), ('blocked', 'محظور')], default='disconnected', max_length=20)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('linked_at', models.DateTimeField(blank=True, null=True)),
-                ('last_interaction_at', models.DateTimeField(blank=True, null=True)),
-                ('disconnected_at', models.DateTimeField(blank=True, null=True)),
-                ('store', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_connections', to='stores.store')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_connections', to=settings.AUTH_USER_MODEL)),
+        migrations.SeparateDatabaseAndState(
+            state_operations=[
+                migrations.CreateModel(
+                    name='TelegramConnection',
+                    fields=[
+                        ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                        ('chat_id', models.CharField(blank=True, default='', max_length=32)),
+                        ('telegram_username', models.CharField(blank=True, default='', max_length=64)),
+                        ('status', models.CharField(choices=[('active', 'مرتبط'), ('disconnected', 'غير مرتبط'), ('blocked', 'محظور')], default='disconnected', max_length=20)),
+                        ('created_at', models.DateTimeField(auto_now_add=True)),
+                        ('linked_at', models.DateTimeField(blank=True, null=True)),
+                        ('last_interaction_at', models.DateTimeField(blank=True, null=True)),
+                        ('disconnected_at', models.DateTimeField(blank=True, null=True)),
+                        ('store', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_connections', to='stores.store')),
+                        ('user', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_connections', to=settings.AUTH_USER_MODEL)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    name='TelegramLinkToken',
+                    fields=[
+                        ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                        ('token_hash', models.CharField(max_length=64, unique=True)),
+                        ('expires_at', models.DateTimeField()),
+                        ('used_at', models.DateTimeField(blank=True, null=True)),
+                        ('created_at', models.DateTimeField(auto_now_add=True)),
+                        ('store', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_link_tokens', to='stores.store')),
+                        ('user', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_link_tokens', to=settings.AUTH_USER_MODEL)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    name='TelegramNotificationLog',
+                    fields=[
+                        ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                        ('kind', models.CharField(max_length=32)),
+                        ('event_key', models.CharField(max_length=120)),
+                        ('message_text', models.TextField(blank=True, default='')),
+                        ('status', models.CharField(choices=[('pending', 'قيد الإرسال'), ('sent', 'تم الإرسال'), ('failed', 'فشل مؤقت'), ('skipped', 'تم التجاوز'), ('permanent', 'فشل دائم')], default='pending', max_length=20)),
+                        ('telegram_message_id', models.CharField(blank=True, default='', max_length=32)),
+                        ('error_message', models.CharField(blank=True, default='', max_length=300)),
+                        ('attempts', models.PositiveSmallIntegerField(default=0)),
+                        ('created_at', models.DateTimeField(auto_now_add=True)),
+                        ('delivered_at', models.DateTimeField(blank=True, null=True)),
+                        ('connection', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='notification_logs', to='telegram.telegramconnection')),
+                        ('store', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_logs', to='stores.store')),
+                        ('user', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_logs', to=settings.AUTH_USER_MODEL)),
+                    ],
+                ),
+                migrations.CreateModel(
+                    name='TelegramNotificationPreference',
+                    fields=[
+                        ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                        ('kind', models.CharField(choices=[('low_stock', 'تنبيه المخزون المنخفض'), ('sale', 'فاتورة بيع جديدة'), ('purchase', 'فاتورة شراء جديدة'), ('repair', 'سجل صيانة جديد'), ('subscription', 'تذكير انتهاء الاشتراك'), ('daily_summary', 'ملخص المبيعات اليومي'), ('receivable', 'تنبيه دين عميل')], max_length=32)),
+                        ('enabled', models.BooleanField(default=False)),
+                        ('updated_at', models.DateTimeField(auto_now=True)),
+                        ('store', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_preferences', to='stores.store')),
+                        ('user', models.ForeignKey(db_constraint=False, on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_preferences', to=settings.AUTH_USER_MODEL)),
+                    ],
+                ),
+                migrations.AddIndex(
+                    model_name='telegramconnection',
+                    index=models.Index(fields=['store', 'status'], name='telegram_te_store_i_98e59d_idx'),
+                ),
+                migrations.AddIndex(
+                    model_name='telegramconnection',
+                    index=models.Index(fields=['chat_id', 'status'], name='telegram_te_chat_id_606885_idx'),
+                ),
+                migrations.AlterUniqueTogether(
+                    name='telegramconnection',
+                    unique_together={('user', 'store')},
+                ),
+                migrations.AddIndex(
+                    model_name='telegramlinktoken',
+                    index=models.Index(fields=['user', 'store', 'used_at'], name='telegram_te_user_id_3543c2_idx'),
+                ),
+                migrations.AddIndex(
+                    model_name='telegramnotificationlog',
+                    index=models.Index(fields=['status', 'created_at'], name='telegram_te_status_432fc1_idx'),
+                ),
+                migrations.AddIndex(
+                    model_name='telegramnotificationlog',
+                    index=models.Index(fields=['store', 'kind'], name='telegram_te_store_i_303a96_idx'),
+                ),
+                migrations.AlterUniqueTogether(
+                    name='telegramnotificationlog',
+                    unique_together={('connection', 'event_key')},
+                ),
+                migrations.AlterUniqueTogether(
+                    name='telegramnotificationpreference',
+                    unique_together={('user', 'store', 'kind')},
+                ),
             ],
-        ),
-        migrations.CreateModel(
-            name='TelegramLinkToken',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('token_hash', models.CharField(max_length=64, unique=True)),
-                ('expires_at', models.DateTimeField()),
-                ('used_at', models.DateTimeField(blank=True, null=True)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('store', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_link_tokens', to='stores.store')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_link_tokens', to=settings.AUTH_USER_MODEL)),
+            database_operations=[
+                migrations.RunPython(create_telegram_tables, migrations.RunPython.noop),
             ],
-        ),
-        migrations.CreateModel(
-            name='TelegramNotificationLog',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('kind', models.CharField(max_length=32)),
-                ('event_key', models.CharField(max_length=120)),
-                ('message_text', models.TextField(blank=True, default='')),
-                ('status', models.CharField(choices=[('pending', 'قيد الإرسال'), ('sent', 'تم الإرسال'), ('failed', 'فشل مؤقت'), ('skipped', 'تم التجاوز'), ('permanent', 'فشل دائم')], default='pending', max_length=20)),
-                ('telegram_message_id', models.CharField(blank=True, default='', max_length=32)),
-                ('error_message', models.CharField(blank=True, default='', max_length=300)),
-                ('attempts', models.PositiveSmallIntegerField(default=0)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
-                ('delivered_at', models.DateTimeField(blank=True, null=True)),
-                ('connection', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='notification_logs', to='telegram.telegramconnection')),
-                ('store', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_logs', to='stores.store')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_logs', to=settings.AUTH_USER_MODEL)),
-            ],
-        ),
-        migrations.CreateModel(
-            name='TelegramNotificationPreference',
-            fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('kind', models.CharField(choices=[('low_stock', 'تنبيه المخزون المنخفض'), ('sale', 'فاتورة بيع جديدة'), ('purchase', 'فاتورة شراء جديدة'), ('repair', 'سجل صيانة جديد'), ('subscription', 'تذكير انتهاء الاشتراك'), ('daily_summary', 'ملخص المبيعات اليومي'), ('receivable', 'تنبيه دين عميل')], max_length=32)),
-                ('enabled', models.BooleanField(default=False)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('store', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_preferences', to='stores.store')),
-                ('user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='telegram_notification_preferences', to=settings.AUTH_USER_MODEL)),
-            ],
-        ),
-        migrations.AddIndex(
-            model_name='telegramconnection',
-            index=models.Index(fields=['store', 'status'], name='telegram_te_store_i_98e59d_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='telegramconnection',
-            index=models.Index(fields=['chat_id', 'status'], name='telegram_te_chat_id_606885_idx'),
-        ),
-        migrations.AlterUniqueTogether(
-            name='telegramconnection',
-            unique_together={('user', 'store')},
-        ),
-        migrations.AddIndex(
-            model_name='telegramlinktoken',
-            index=models.Index(fields=['user', 'store', 'used_at'], name='telegram_te_user_id_3543c2_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='telegramnotificationlog',
-            index=models.Index(fields=['status', 'created_at'], name='telegram_te_status_432fc1_idx'),
-        ),
-        migrations.AddIndex(
-            model_name='telegramnotificationlog',
-            index=models.Index(fields=['store', 'kind'], name='telegram_te_store_i_303a96_idx'),
-        ),
-        migrations.AlterUniqueTogether(
-            name='telegramnotificationlog',
-            unique_together={('connection', 'event_key')},
-        ),
-        migrations.AlterUniqueTogether(
-            name='telegramnotificationpreference',
-            unique_together={('user', 'store', 'kind')},
         ),
     ]

@@ -12,11 +12,13 @@ class TelegramConnection(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='telegram_connections',
+        db_constraint=False,
     )
     store = models.ForeignKey(
         'stores.Store',
         on_delete=models.CASCADE,
         related_name='telegram_connections',
+        db_constraint=False,
     )
     chat_id = models.CharField(max_length=32, blank=True, default='')
     telegram_username = models.CharField(max_length=64, blank=True, default='')
@@ -42,11 +44,13 @@ class TelegramLinkToken(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='telegram_link_tokens',
+        db_constraint=False,
     )
     store = models.ForeignKey(
         'stores.Store',
         on_delete=models.CASCADE,
         related_name='telegram_link_tokens',
+        db_constraint=False,
     )
     token_hash = models.CharField(max_length=64, unique=True)
     expires_at = models.DateTimeField()
@@ -81,11 +85,13 @@ class TelegramNotificationPreference(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='telegram_notification_preferences',
+        db_constraint=False,
     )
     store = models.ForeignKey(
         'stores.Store',
         on_delete=models.CASCADE,
         related_name='telegram_notification_preferences',
+        db_constraint=False,
     )
     kind = models.CharField(max_length=32, choices=Kind.choices)
     enabled = models.BooleanField(default=False)
@@ -112,11 +118,13 @@ class TelegramNotificationLog(models.Model):
         'stores.Store',
         on_delete=models.CASCADE,
         related_name='telegram_notification_logs',
+        db_constraint=False,
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='telegram_notification_logs',
+        db_constraint=False,
     )
     kind = models.CharField(max_length=32)
     event_key = models.CharField(max_length=120)

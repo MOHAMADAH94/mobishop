@@ -7,9 +7,9 @@
 أضفها إلى `.env` على الخادم دون استبدال باقي الملف:
 
 ```
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_BOT_USERNAME=
-TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_BOT_TOKEN=رمز البوت من BotFather
+TELEGRAM_BOT_USERNAME=MobiShopNotificationsbot
+TELEGRAM_WEBHOOK_SECRET=سلسلة عشوائية طويلة خاصة بالإنتاج
 TELEGRAM_WEBHOOK_URL=https://api.mobishop.online/api/telegram/webhook/
 ```
 
@@ -47,3 +47,5 @@ python manage.py telegram_cron
 إشعارات البيع والشراء والصيانة والمخزون والدفعات والمرتجعات والإلغاء والمصاريف تُرسل بعد نجاح حفظ العملية، ولا توقف الفاتورة إذا تعذر تيليغرام.
 
 على السيرفر لا تشغّل `telegram_poll`. هذا الأمر للاختبار المحلي فقط.
+
+جداول تيليغرام لا تنشئ قيود مفاتيح أجنبية نحو المتاجر أو المستخدمين، لأن بعض جداول الاستضافة على MyISAM وMariaDB يرفض عندها المفتاح الأجنبي.

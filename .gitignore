@@ -7,6 +7,8 @@ db.sqlite3
 .local_seeded
 staticfiles/
 media/
+backups/
+mobishop-backups/
 
 # Node
 node_modules/

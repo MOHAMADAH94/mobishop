@@ -22,7 +22,7 @@ Write-Host "Packaging backend..."
 $backendTemp = "$deployDir\backend_temp"
 New-Item -ItemType Directory -Path $backendTemp | Out-Null
 
-$exclude = @('venv', '__pycache__', 'staticfiles', 'media', 'db.sqlite3', '.env')
+$exclude = @('venv', '__pycache__', 'staticfiles', 'media', 'db.sqlite3', '.env', 'backups', 'mobishop-backups')
 Get-ChildItem "$root\backend" -Directory | Where-Object { $exclude -notcontains $_.Name } | ForEach-Object {
     Copy-Item $_.FullName -Destination "$backendTemp\$($_.Name)" -Recurse -Force
 }
@@ -52,12 +52,17 @@ Mobishop build $buildId
 Frontend bundle: $jsName
 
 === This build ===
+Backup: encrypted daily database backup to the platform owner's Google Drive
+Backup: store Excel export is unchanged
+Backup command: python manage.py backup_database
+No new migrations. Upload backend-full.zip. Frontend upload is not required for this update.
+Add BACKUP_* values to the existing server .env, then configure rclone and Cron. See BACKUP.md.
 Telegram: dedicated page under Administration
 Telegram: enabled by default per store; system admin can disable Store.telegram_enabled
 Telegram: richer Arabic notification messages
 Telegram: sale/purchase payments, returns, cancellations, repair updates, repair payments, and expenses
-Upload backend and frontend. Run migrate after the backend extract.
-On the server set the Telegram webhook. Do not run telegram_poll in production.
+Telegram: MariaDB-safe tables without foreign keys to MyISAM stores_store
+On the server add Telegram env vars, then set the webhook. Do not run telegram_poll in production.
 POS: price and discount entered in the payment currency, converted to base before save
 Arabic/Persian digits accepted in number fields
 Receipt PDF height fits content; sales page keeps A4 and adds a receipt download
@@ -72,11 +77,8 @@ Repairs: printable receipt, compact two-column cards, statistics filters, stage 
 Permissions: separate labels, cashbox, blacklist, compat, catalog, and store app permissions
 Team: owner can temporarily disable or remove an employee; team management is owner-only
 Suspended or removed employees see a message instead of the create-store page
-New migrations in this update:
-  telegram 0001_initial
-  telegram 0002_alter_telegramnotificationpreference_kind
-  stores 0022_store_telegram_enabled
-Upload backend-full.zip and frontend-full.zip. Run migrate and restart the Python app after the backend extract.
+No new migrations in this update.
+Upload backend-full.zip, keep the existing .env, then restart the Python app.
 
 === Modules ===
 Core: POS, products, inventory, customers, suppliers, purchases, repairs, expenses, multi-currency, roles, cashbox
@@ -92,7 +94,7 @@ python manage.py migrate --noinput
 python manage.py collectstatic --noinput
 python manage.py fix_roles
 python manage.py generate_recommendations
-python manage.py telegram_set_webhook
+python manage.py backup_database --skip-upload
 touch tmp/restart.txt
 Restart Python App in cPanel
 
@@ -156,6 +158,9 @@ if (Test-Path "$root\deploy\FEATURES-AND-UPDATES.md") {
 }
 if (Test-Path "$root\deploy\UPDATE-SERVER.md") {
     Copy-Item "$root\deploy\UPDATE-SERVER.md" -Destination "$deployDir\UPDATE-SERVER.md" -Force
+}
+if (Test-Path "$root\deploy\BACKUP.md") {
+    Copy-Item "$root\deploy\BACKUP.md" -Destination "$deployDir\BACKUP.md" -Force
 }
 foreach ($script in @('fix-api-500.sh', 'update-after-upload.sh', 'server-full-deploy.sh')) {
     $src = "$root\deploy\$script"

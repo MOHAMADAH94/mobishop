@@ -4,7 +4,7 @@
 
 ## هذا التحديث
 
-ارفع `backend-full.zip` و `frontend-full.zip`. توجد migrations جديدة: `telegram.0001_initial` و `telegram.0002_alter_telegramnotificationpreference_kind` و `stores.0022_store_telegram_enabled`. بعد رفع الباكند نفّذ `migrate` ثم أعد تشغيل تطبيق Python. ثم `Ctrl+Shift+R`.
+ارفع `backend-full.zip` و `frontend-full.zip`. `stores.0022_store_telegram_enabled` قد يكون مطبّقاً مسبقاً. ترحيل تيليغرام `telegram.0001_initial` أصبح متوافقاً مع MariaDB لأن جدول المتاجر على الاستضافة MyISAM. بعد رفع الباكند أضف متغيرات تيليغرام إلى `.env` دون حذف باقي الملف، ثم نفّذ `migrate` ثم `telegram_set_webhook` ثم أعد تشغيل تطبيق Python. ثم `Ctrl+Shift+R`.
 
 تكامل تيليغرام صار صفحة مستقلة داخل الإدارة، ومفعّلاً افتراضياً لكل متجر. يمكن إيقافه من لوحة الإدارة.
 
@@ -40,6 +40,15 @@ python manage.py fix_roles
 python manage.py generate_recommendations
 python manage.py telegram_set_webhook
 touch tmp/restart.txt
+
+أضف إلى `.env` الحالي هذه الأسطر إن لم تكن موجودة، دون استبدال الملف:
+
+```
+TELEGRAM_BOT_TOKEN=رمز البوت من BotFather
+TELEGRAM_BOT_USERNAME=MobiShopNotificationsbot
+TELEGRAM_WEBHOOK_SECRET=سلسلة عشوائية طويلة
+TELEGRAM_WEBHOOK_URL=https://api.mobishop.online/api/telegram/webhook/
+```
 ```
 
 5. cPanel → **Setup Python App** → **Restart**
@@ -99,7 +108,13 @@ bash fix-api-500.sh
 
 ---
 
-## 5) ملفات deploy/out
+## 5) نسخ قاعدة البيانات إلى Google Drive
+
+تصدير Excel للمتاجر يبقى كما هو. نسخ القاعدة يتم من السيرفر فقط. راجع [BACKUP.md](BACKUP.md) لربط rclone وCron اليومي.
+
+---
+
+## 6) ملفات deploy/out
 
 | الملف | الغرض |
 |-------|--------|

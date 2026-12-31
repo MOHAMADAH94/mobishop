@@ -200,6 +200,13 @@ TELEGRAM_WEBHOOK_URL = config(
     default='https://api.mobishop.online/api/telegram/webhook/',
 )
 
+BACKUP_DIR = config('BACKUP_DIR', default='')
+BACKUP_KEEP_DAYS = config('BACKUP_KEEP_DAYS', default=30, cast=int)
+BACKUP_ENCRYPT_PASSWORD = config('BACKUP_ENCRYPT_PASSWORD', default='')
+BACKUP_RCLONE_REMOTE = config('BACKUP_RCLONE_REMOTE', default='')
+BACKUP_RCLONE_BIN = config('BACKUP_RCLONE_BIN', default='')
+BACKUP_INCLUDE_MEDIA = config('BACKUP_INCLUDE_MEDIA', default=True, cast=bool)
+
 # Store Android App Generator (isolated feature)
 STORE_APP_PUBLIC_BASE_URL = config('STORE_APP_PUBLIC_BASE_URL', default='https://mobishop.online')
 _mock_raw = config('STORE_APP_MOCK_BUILD', default='')
