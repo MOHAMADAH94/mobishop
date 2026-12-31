@@ -10,7 +10,7 @@
 
 ```
 BACKUP_DIR=/home/mobihull/mobishop-backups
-BACKUP_KEEP_DAYS=30
+BACKUP_KEEP_DAYS=10
 BACKUP_ENCRYPT_PASSWORD=ضع_هنا_كلمة_سر_طويلة_للتشفير
 BACKUP_RCLONE_REMOTE=gdrive:Mobishop-Backups
 BACKUP_INCLUDE_MEDIA=true
@@ -89,7 +89,7 @@ python manage.py backup_database
 source /home/mobihull/virtualenv/api.mobishop.online/3.11/bin/activate && cd /home/mobihull/api.mobishop.online && python manage.py backup_database >> /home/mobihull/mobishop-backups/backup.log 2>&1
 ```
 
-يُحتفظ بآخر 30 يوماً محلياً وعلى Drive.
+يُحتفظ بآخر 10 أيام محلياً وعلى Drive.
 
 ## 5) فتح نسخة عند الحاجة
 
